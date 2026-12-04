@@ -1,10 +1,10 @@
 # ADR-006 — Niveles de herramientas y aprobación humana
 
-- **Estado:** Aceptada
+- **Estado:** Aceptada · heredada del 4.4, ya en el código
 - **Fecha:** 2026-12-01
 
 ## Contexto
-Las clases clasifican las herramientas en tres niveles: 1 lectura, 2 cambio acotado, 3 efecto externo o irreversible. Se pidió que todo cambio muestre antes lo que va a hacer y espere aprobación.
+Toda acción que cambie algo debe mostrarse antes y esperar a una persona.
 
 ## Decisión
 | Nivel | Herramientas | Aprobación |
@@ -13,9 +13,11 @@ Las clases clasifican las herramientas en tres niveles: 1 lectura, 2 cambio acot
 | 2 | `crear_paciente`, `agregar_nota_historial` | Sí |
 | 3 | `agendar_cita`, `reagendar_cita`, `enviar_correo`, `eliminar_cita`, `eliminar_nota`, `eliminar_paciente` | Sí |
 
-La pantalla de aprobación muestra los **argumentos finales** de la llamada (lo que realmente se ejecutará), no una paráfrasis del modelo.
+La aprobación muestra los argumentos finales de la llamada.
 
-## Consecuencias
-- "Todo con aprobación" se interpreta como todo lo que escribe o cambia algo; las lecturas no cambian nada (confirmado por el autor).
-- La aprobación vive en el grafo, no en el servidor MCP.
-- Rechazar devuelve el control al agente sin ejecutar nada.
+## Alternativa descartada
+Aprobar solo los borrados: una nota o cita equivocada también causa daño.
+
+## Consecuencias y límites
+- `enviar_correo` conserva su nombre aunque en local solo guarde un borrador; el agente debe decir "guardado", no "enviado".
+- Muchas aprobaciones pueden llevar a aprobar sin leer.

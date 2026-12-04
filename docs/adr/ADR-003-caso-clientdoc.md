@@ -1,16 +1,17 @@
-# ADR-003 — Caso: agente administrativo de ClientDoc Studio con datos sintéticos
+# ADR-003 — Caso: agente administrativo de consultorio con datos sintéticos
 
-- **Estado:** Aceptada
-- **Fecha:** 2026-12-01
+- **Estado:** Aceptada · heredada del 4.4, ya en el código
+- **Fecha:** 2026-12-03
 
 ## Contexto
-El proyecto exige un problema real propio, con alcance escrito y tareas verificables. ClientDoc Studio (antes PatientFile) es el producto de gestión de pacientes y expedientes para consultorios en el que el autor ya trabaja.
+Los expedientes clínicos son datos sensibles: es una razón concreta para querer que no salgan de la máquina.
 
 ## Decisión
-El agente atiende solicitudes administrativas: buscar y crear pacientes, consultar y ampliar el historial, agendar, reagendar y eliminar citas. Los datos son sintéticos y viven en memoria.
+El agente busca pacientes, consulta y amplía su historial y gestiona citas. Todo dato es sintético.
 
-## Consecuencias
-- El historial clínico es información sensible: no se usan datos reales en ningún momento, ni en capturas.
-- Las tareas están en la tabla de alcance del PRD (T1 a T9).
-- El agente **no** diagnostica ni da consejo médico.
-- Este agente es un entregable independiente: se trata como proyecto aislado del resto del trabajo del autor.
+## Alternativa descartada
+Cambiar de caso: habría que rehacer herramientas, política y pruebas.
+
+## Consecuencias y límites
+- No se usan datos reales, tampoco en el video ni en capturas.
+- El agente no diagnostica ni da consejo médico.

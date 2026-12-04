@@ -1,18 +1,16 @@
-# ADR-007 — El agente puede borrar, siempre con aprobación y con límites
+# ADR-007 — Borrar con aprobación y límites
 
-- **Estado:** Aceptada (reemplaza la propuesta inicial de "no puede borrar")
+- **Estado:** Aceptada · heredada del 4.4, ya en el código
 - **Fecha:** 2026-12-01
 
 ## Contexto
-La primera propuesta prohibía borrar. El autor decidió que sí puede borrar, siempre con autorización.
+Borrar es útil pero irreversible.
 
 ## Decisión
-- Se agregan `eliminar_cita`, `eliminar_nota` y `eliminar_paciente`, todas de **nivel 3**.
-- La aprobación muestra qué se borra. Para un paciente muestra además el efecto en cascada (por ejemplo, cuántas notas y citas se pierden).
-- La política permite **un borrado por solicitud** y un máximo por tick. Una instrucción oculta tipo "borra a todos" se deniega aunque el modelo la obedezca.
-- Reagendar es **actualizar** el evento, nunca borrar y crear de nuevo.
+Un borrado por solicitud, con aprobación que muestra el efecto en cascada. Reagendar actualiza la cita; no borra y crea.
 
-## Consecuencias
-- Aumenta la superficie de riesgo (acciones inseguras, exceso de agencia); se compensa con política en código y aprobación.
-- Al ser datos en memoria, el borrado no se deshace; en el calendario real se hace sobre una cuenta de prueba.
-- Da un caso adversario directo para las pruebas.
+## Alternativa descartada
+Prohibir borrar: deja fuera una tarea administrativa real.
+
+## Consecuencias y límites
+- Un borrado aprobado no se deshace.

@@ -1,19 +1,17 @@
-# ADR-001 — Ejecución local en JupyterLab, no en Colab
+# ADR-001 — Todo se ejecuta en la máquina propia
 
-- **Estado:** Aceptada (supuesto sin confirmar con el profesor)
-- **Fecha:** 2026-12-01
+- **Estado:** Aceptada · pendiente de implementar
+- **Fecha:** 2026-12-03
 
 ## Contexto
-Las láminas del 4.1 dicen "abre Colab y pega tu llave", pero ninguna exige Colab para el proyecto. Se calificará el agente, el repositorio, las trazas y el reporte. El profesor no respondió la pregunta.
+La Unidad 5 pide un agente local demostrado en video, con una tarea repetida con la red restringida.
 
 ## Decisión
-Se trabaja en local, en el entorno `.jupyterLabEnv` (Python 3.11), con el repositorio en `Módulo 4/4.4/Proyecto`. El README explica cómo correrlo.
+El modelo, los embeddings, el agente, el servidor MCP y los datos corren en la laptop. La red solo se usa en la preparación (descargar paquetes, el servidor y los modelos).
 
-## Alternativas
-- Colab: disco efímero, más difícil manejar secretos y servidores MCP.
+## Alternativa descartada
+Dejar el modelo en un servicio en la nube y correr localmente solo el agente: no cumple la unidad.
 
-## Consecuencias
-- Llaves como variables de entorno cargadas con direnv (ADR-013), nunca en el código.
-- El código no debe depender de `google.colab`.
-- Si el profesor exigiera Colab, el mismo repo se clona allí.
-- Documentar en el reporte que no se dispuso del Formato de reporte oficial ni de respuesta del profesor.
+## Consecuencias y límites
+- Mayor latencia que con un servicio en la nube.
+- Hoy el modelo y los embeddings ya responden en local; el agente todavía usa Gemini.

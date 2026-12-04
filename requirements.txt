@@ -1,0 +1,28 @@
+# Versiones fijadas el 2026-12-01 en ~/environments/.proyecto4Env (Python 3.11),
+# con pip check limpio y 28 pruebas pasando (ADR-015).
+# Los rangos de origen y por qué se eligieron están en ADR-014.
+
+# Flujo y modelo (no se usa el paquete `langchain`, ADR-014)
+langgraph==1.2.25
+langchain-core==1.8.5
+langchain-google-genai==4.4.3
+google-genai==2.34.0
+
+# MCP
+langchain-mcp-adapters==0.3.2
+mcp==1.30.0
+
+# Índice del historial (InMemoryVectorStore lo necesita, ADR-016)
+numpy==2.4.6
+
+# Trazas
+langsmith==0.16.4
+
+# Google Calendar y Gmail
+google-api-python-client==2.202.0
+google-auth-oauthlib==1.5.0
+google-auth-httplib2==0.4.4
+
+# Kernel de JupyterLab y pruebas
+ipykernel==7.4.0
+pytest==9.2.0

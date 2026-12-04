@@ -1,0 +1,19 @@
+# Secretos (ADR-013)
+.envrc
+.direnv/
+secretos/
+credentials.json
+token.json
+*.key
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+
+# Datos locales y bitácoras generadas
+*.sqlite
+*.db
+evidencia/_privado/

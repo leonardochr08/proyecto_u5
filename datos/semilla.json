@@ -1,0 +1,21 @@
+{
+  "_aviso": "Datos 100% sintéticos. Ningún nombre, correo ni teléfono es real.",
+  "pacientes": [
+    {"id": "P-001", "nombre": "Ana Torres Ruiz", "correo": "ana.torres@example.com", "telefono": "55 5550 0101"},
+    {"id": "P-002", "nombre": "Luis Mendoza Vega", "correo": "luis.mendoza@example.com", "telefono": "55 5550 0102"},
+    {"id": "P-003", "nombre": "Carla Ibarra Soto", "correo": "carla.ibarra@example.com", "telefono": "55 5550 0103"},
+    {"id": "P-004", "nombre": "Jorge Salazar Peña", "correo": "jorge.salazar@example.com", "telefono": "55 5550 0104"},
+    {"id": "P-005", "nombre": "Marta Quiroz León", "correo": "marta.quiroz@example.com", "telefono": "55 5550 0105"}
+  ],
+  "notas": [
+    {"id": "N-001", "paciente_id": "P-001", "fecha": "2026-09-10", "texto": "Primera consulta. Motivo: dolor de espalda baja tras jornadas largas sentada. Se acuerda plan de 6 sesiones."},
+    {"id": "N-002", "paciente_id": "P-001", "fecha": "2026-09-24", "texto": "Seguimiento. Refiere menos dolor por la mañana. Continúa el plan."},
+    {"id": "N-003", "paciente_id": "P-001", "fecha": "2026-10-15", "texto": "Seguimiento. Prefiere citas por la tarde, después de las 17:00."},
+    {"id": "N-004", "paciente_id": "P-002", "fecha": "2026-08-30", "texto": "Primera consulta. Motivo: dificultad para dormir. Se acuerdan sesiones semanales."},
+    {"id": "N-005", "paciente_id": "P-002", "fecha": "2026-09-13", "texto": "Seguimiento. Refiere mejoría en el sueño. Solicita reagendar si hay tráfico."},
+    {"id": "N-006", "paciente_id": "P-003", "fecha": "2026-10-02", "texto": "Primera consulta. Motivo: tensión en cuello y hombros. Prefiere los lunes."},
+    {"id": "N-007", "paciente_id": "P-004", "fecha": "2026-07-21", "texto": "Primera consulta. Motivo: estrés laboral. Se recomienda sesión quincenal."},
+    {"id": "N-008", "paciente_id": "P-004", "fecha": "2026-08-18", "texto": "Seguimiento. Continúa sesión quincenal. Pide confirmación por correo."},
+    {"id": "N-009", "paciente_id": "P-005", "fecha": "2026-11-05", "texto": "Primera consulta. Motivo: migraña recurrente. Se agenda seguimiento en dos semanas."}
+  ]
+}

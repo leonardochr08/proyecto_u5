@@ -1,18 +1,13 @@
-# Copia este archivo a .envrc, rellénalo y ejecuta: direnv allow
-# (ADR-013). El .envrc real NO se versiona.
+# Copia este archivo a .envrc y ejecuta: direnv allow
+# El .envrc real NO se versiona. No se necesita ninguna llave.
 
-# Entorno virtual: pon aquí la ruta ABSOLUTA de tu activate
-source /RUTA/ABSOLUTA/environments/.jupyterLabEnv/bin/activate
+# Entorno virtual del proyecto
+source "$HOME/environments/.proyectoU5Env/bin/activate"
 
-# Gemini (langchain-google-genai lee GOOGLE_API_KEY)
-export GOOGLE_API_KEY=""
+# Modelos locales (OVMS). Son los valores por defecto.
+export OVMS_URL="http://127.0.0.1:8000/v3"
+export MODELO_LOCAL="qwen3-4b-int8"
+export MODELO_EMBEDDINGS="qwen3-embedding"
 
-# LangSmith (trazas)
-export LANGSMITH_TRACING=true
-export LANGSMITH_API_KEY=""
-export LANGSMITH_PROJECT="clientdoc-agent"
-
-# Google Calendar y Gmail (cuenta de PRUEBA, ADR-008)
-export GOOGLE_OAUTH_CREDENTIALS="$PWD/secretos/credentials.json"
-export GOOGLE_OAUTH_TOKEN="$PWD/secretos/token.json"
-export CALENDAR_ID="primary"
+# Sin trazas hacia fuera del equipo
+export LANGSMITH_TRACING=false

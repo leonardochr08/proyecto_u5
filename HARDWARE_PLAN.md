@@ -1,6 +1,6 @@
 # HARDWARE_PLAN — Agente local (Unidad 5)
 
-Estado: 3 dic 2026. INT4 e INT8 ya medidos; las estimaciones se conservan para compararlas.
+Estado: 7 dic 2026. INT4 e INT8 ya medidos; las estimaciones se conservan para compararlas.
 
 ## Perfil de la máquina
 | Componente | Valor |
@@ -18,7 +18,7 @@ Estado: 3 dic 2026. INT4 e INT8 ya medidos; las estimaciones se conservan para c
 | Dispositivo | CPU | Es el hardware Intel del equipo; se fija CPU en el LLM y en los embeddings | GPU NVIDIA, NPU |
 | Runtime | OVMS (binario) en 127.0.0.1 | API compatible con OpenAI y llamadas a herramientas | OpenVINO GenAI incrustado, Docker |
 | Modelo | Qwen3-4B | El más pequeño de los candidatos; menor latencia en CPU | Qwen3-8B |
-| Precisión | INT4 (elegida tras compararla con INT8) | Mismos aciertos, menos memoria y menor latencia | INT8, FP16 |
+| Precisión | INT8 (revisada el 7 dic) | Encadena dos herramientas donde INT4 se detenía | INT4, FP16 |
 | Embeddings | Qwen3-Embedding-0.6B INT8 | Multilingüe y ya convertido a OpenVINO | Embeddings de Gemini |
 
 ## Conversión y tamaño (medido, 3 dic 2026)
@@ -77,6 +77,17 @@ Frente a INT8, INT4 usó 39 % menos memoria y, sin contar el primer caso, 31 % m
 
 Estimado contra medido: INT4 quedó por debajo (6 a 6.5 GB estimados) e INT8 un poco por encima (8 a 8.5 GB). La estimación incluía el agente y la medición no.
 
+## Flujo de dos pasos INT4 vs INT8 (7 dic 2026, CPU)
+Método: `diagnostico_hora.py`; agente completo, temperatura 0, sin razonamiento. Pregunta: "Busca a Ana Torres y dime qué dice su historial sobre dolor de espalda." Se fijó la hora del prompt en 5 variantes (14:07, 14:09, 14:16, 14:18 y sin hora), 2 vueltas.
+
+| Medida | INT4 | INT8 |
+|---|---|---|
+| Llega a `buscar_en_historial` | 4/10 (solo 14:18 y sin hora) | 10/10 |
+| Cita la nota N-001 | 0/10 | 10/10 |
+| Tiempo cuando completa los dos pasos | 14.6 a 30.3 s | 32.1 a 69.9 s (primera vuelta 51.4 a 69.9; segunda 32.1 a 32.4) |
+
+Cada variante dio el mismo resultado en las dos vueltas. **Alcance:** una sola pregunta y 5 entradas distintas.
+
 ## Embeddings en español (3 dic 2026, CPU)
 Método: `probar_embeddings.py`; 8 notas sintéticas y 6 consultas con palabras distintas a las de la nota correcta. Vectores de 1024 dimensiones.
 
@@ -112,10 +123,11 @@ Método: `probar_embeddings.py`; 8 notas sintéticas y 6 consultas con palabras 
 
 ## Hipótesis
 Si uso INT4 en vez de INT8, el agente seguirá eligiendo la herramienta correcta en los mismos casos y usará menos memoria.
-Resultado (3 dic 2026): **se sostuvo** en estos casos: 6/6 en ambas y 5.0 contra 8.3 GiB. Por eso se usa INT4.
+Resultado (3 dic 2026): se sostuvo en casos de un paso: 6/6 en ambas y 5.0 contra 8.3 GiB.
+Resultado (7 dic 2026): **no se sostuvo** en un flujo de dos pasos (ver arriba). Por eso se usa INT8.
 Alcance: 6 frases de un paso con datos explícitos y una sola corrida no permiten descartar diferencias de calidad en flujos de varios pasos o con fechas relativas.
 
 ## Limitaciones
-- CPU de 10.ª generación sin NPU: entre 4 y 6 s por llamada a herramienta en INT4 y 12.5 s la primera; un flujo con varios pasos acumula esos tiempos.
+- CPU de 10.ª generación sin NPU: en INT8, un flujo de dos herramientas tardó entre 32 y 70 s.
 - Las pruebas de INT4 e INT8 no ejecutan las herramientas: solo revisan cuál elige el modelo.
 - Al ser una laptop, las ejecuciones largas pueden sufrir thermal throttling.

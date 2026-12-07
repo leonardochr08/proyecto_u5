@@ -29,7 +29,7 @@ Los números 001 a 020 se reutilizan con la decisión vigente; los del 021 en ad
 | [021](ADR-021-claim-offline-capable.md) | La afirmación es "offline-capable" | Aceptada · pendiente de implementar (falta la prueba sin red) |
 | [022](ADR-022-ovms.md) | OpenVINO Model Server como runtime, solo en 127.0.0.1 | Aceptada · implementada |
 | [023](ADR-023-qwen3-4b.md) | Modelo Qwen3-4B | Aceptada · implementada |
-| [024](ADR-024-int4.md) | Pesos en INT4, comparado con INT8 | Aceptada · implementada |
+| [024](ADR-024-int4.md) | Pesos en INT8, comparado con INT4 | Aceptada · implementada |
 | [025](ADR-025-cpu.md) | Inferencia en CPU | Aceptada · implementada |
 | [026](ADR-026-bloqueo-de-salida.md) | Bloqueo de conexiones salientes | Aceptada · pendiente de implementar |
 | [027](ADR-027-skill-agendar-cita.md) | Una habilidad: agendar-cita | Aceptada · pendiente de implementar |

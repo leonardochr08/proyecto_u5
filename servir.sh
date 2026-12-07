@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Levanta OVMS en 127.0.0.1:8000 con el LLM y los embeddings.
-# Uso: bash servir.sh [int4|int8]     (Ctrl+C para detener)
+# Uso: bash servir.sh [int8|int4]     (Ctrl+C para detener)
 set -euo pipefail
-P="${1:-int4}"
+P="${1:-int8}"
 BASE="$HOME/u5"
 M="$BASE/models"
 OVMS="$BASE/ovms/bin/ovms"

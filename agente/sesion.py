@@ -43,7 +43,7 @@ from agente.local import url_local
 from mcp_server.servidor import HERRAMIENTAS_DE_APROBACION, HERRAMIENTAS_DEL_MODELO
 
 RAIZ = Path(__file__).resolve().parent.parent
-MODELO_POR_DEFECTO = "qwen3-4b-int4"
+MODELO_POR_DEFECTO = "qwen3-4b-int8"
 RECURSION_LIMIT = 40  # tope duro de pasos del grafo por invocación (ADR-010)
 
 

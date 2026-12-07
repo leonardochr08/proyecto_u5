@@ -50,7 +50,7 @@ Persona -> agente (local) -> Gemini                [nube]
                           -> LangSmith             [nube]
 
 PROPUESTA (todo en la laptop)
-Persona -> agente LangGraph -- 127.0.0.1:8000 --> OVMS: Qwen3-4B INT4 (CPU)
+Persona -> agente LangGraph -- 127.0.0.1:8000 --> OVMS: Qwen3-4B INT8 (CPU)
               |  politica -> aprobacion -> bitacora JSON
               |-> MCP (stdio) -> pacientes, indice -- 127.0.0.1 --> OVMS: embeddings
               |-> calendario SQLite

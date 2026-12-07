@@ -47,7 +47,7 @@ class EmbeddingsLocales(Embeddings):
         except OSError as e:  # incluye conexión rechazada, tiempo agotado y errores HTTP
             raise ErrorAlmacen(
                 f"No se pudo usar OVMS en {self._url} ({e}). "
-                "¿Está encendido? Córrelo con: bash servir.sh int4"
+                "¿Está encendido? Córrelo con: bash servir.sh"
             ) from e
         return [d["embedding"] for d in sorted(datos, key=lambda d: d["index"])]
 

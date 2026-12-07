@@ -1,6 +1,6 @@
 """Comprueba de punta a punta: paciente e historial con el modelo local, sin llaves.
 
-Uso: python comprobar_local.py     (con `bash servir.sh int4` corriendo en otra terminal)
+Uso: python comprobar_local.py     (con `bash servir.sh` corriendo en otra terminal)
 """
 import asyncio
 import os

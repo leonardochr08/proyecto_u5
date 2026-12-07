@@ -5,8 +5,7 @@
 # Flujo y modelo (no se usa el paquete `langchain`, ADR-014)
 langgraph==1.2.25
 langchain-core==1.8.5
-langchain-google-genai==4.4.3
-google-genai==2.34.0
+langchain-openai==1.8.5  # cliente hacia OVMS
 
 # MCP
 langchain-mcp-adapters==0.3.2

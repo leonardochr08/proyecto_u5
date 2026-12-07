@@ -17,3 +17,13 @@ __pycache__/
 *.sqlite
 *.db
 evidencia/_privado/
+
+# U5: entorno, modelos, bitácoras y borradores (el repo es público)
+.env
+.env.*
+models/
+*.log
+*.jsonl
+bitacoras/
+borradores/
+*.eml

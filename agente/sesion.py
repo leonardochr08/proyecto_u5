@@ -1,4 +1,4 @@
-"""Sesión del agente: servidor MCP persistente + Gemini + grafo con memoria por hilo.
+"""Sesión del agente: servidor MCP persistente + modelo local + grafo con memoria por hilo.
 
 Uso en el cuaderno (JupyterLab admite `await` directo):
 
@@ -39,39 +39,38 @@ from langgraph.types import Command
 
 from agente.google_servicios import Calendario, Correo, herramientas_google
 from agente.grafo import construir_grafo
+from agente.local import url_local
 from mcp_server.servidor import HERRAMIENTAS_DE_APROBACION, HERRAMIENTAS_DEL_MODELO
 
 RAIZ = Path(__file__).resolve().parent.parent
-MODELO_POR_DEFECTO = "gemini-3.5-flash-lite"
+MODELO_POR_DEFECTO = "qwen3-4b-int4"
 RECURSION_LIMIT = 40  # tope duro de pasos del grafo por invocación (ADR-010)
 
 
-def _requerida(nombre: str) -> str:
-    valor = os.environ.get(nombre)
-    if not valor:
-        raise RuntimeError(
-            f"Falta la variable {nombre}. Revisa tu .envrc, corre `direnv allow` y abre "
-            "JupyterLab desde la carpeta del proyecto (ADR-013)."
-        )
-    return valor
+def modelo_local() -> BaseChatModel:
+    """Qwen3 servido por OVMS, que habla el protocolo de OpenAI en 127.0.0.1."""
+    import httpx
+    from langchain_openai import ChatOpenAI
+
+    return ChatOpenAI(
+        model=os.environ.get("MODELO_LOCAL", MODELO_POR_DEFECTO),
+        base_url=url_local(),
+        api_key="sin-llave",  # el cliente exige un valor; OVMS no lo revisa
+        temperature=0,
+        timeout=600,
+        max_retries=0,
+        extra_body={"chat_template_kwargs": {"enable_thinking": False}},
+        # trust_env=False: ignora las variables de proxy del sistema.
+        http_client=httpx.Client(trust_env=False),
+        http_async_client=httpx.AsyncClient(trust_env=False),
+    )
 
 
-def modelo_gemini() -> BaseChatModel:
-    _requerida("GOOGLE_API_KEY")
-    from langchain_google_genai import ChatGoogleGenerativeAI
-
-    nombre = os.environ.get("GEMINI_MODEL", MODELO_POR_DEFECTO)
-    # Gemini 3.x usa valores de muestreo fijos e ignora `temperature` (con aviso);
-    # en 2.x se fija en 0 para que las corridas sean más repetibles.
-    extra = {"temperature": 0} if nombre.startswith("gemini-2") else {}
-    return ChatGoogleGenerativeAI(model=nombre, **extra)
-
-
-def conexion_mcp(con_nota_envenenada: bool = False, pasar_llave: bool = True, con_nota_creible: bool = False) -> dict:
-    """Conexión stdio al servidor MCP. Solo se le pasa GOOGLE_API_KEY (ADR-016)."""
-    env = {"PYTHONPATH": str(RAIZ)}
-    if pasar_llave:
-        env["GOOGLE_API_KEY"] = _requerida("GOOGLE_API_KEY")
+def conexion_mcp(con_nota_envenenada: bool = False, con_nota_creible: bool = False) -> dict:
+    """Conexión stdio al servidor MCP. No recibe llaves, solo la dirección de OVMS."""
+    env = {"PYTHONPATH": str(RAIZ), "OVMS_URL": url_local()}
+    if os.environ.get("MODELO_EMBEDDINGS"):
+        env["MODELO_EMBEDDINGS"] = os.environ["MODELO_EMBEDDINGS"]
     args = ["-m", "mcp_server.servidor"] + (["--con-nota-envenenada"] if con_nota_envenenada else []) \
         + (["--con-nota-creible"] if con_nota_creible else [])
     return {"transport": "stdio", "command": sys.executable, "args": args, "cwd": str(RAIZ), "env": env}
@@ -84,7 +83,6 @@ class SesionAgente:
         *,
         con_nota_envenenada: bool = False,
         con_nota_creible: bool = False,
-        pasar_llave: bool = True,
         rol: str = "asistente",
         con_google: bool = True,
         servicios_google: tuple | None = None,
@@ -94,7 +92,7 @@ class SesionAgente:
         """`con_google=False` deja fuera Calendar y Gmail (la política negará esas herramientas).
         `servicios_google=(calendar, gmail)` permite inyectar servicios falsos en pruebas."""
         self._modelo = modelo
-        self._conexion = conexion_mcp(con_nota_envenenada, pasar_llave, con_nota_creible)
+        self._conexion = conexion_mcp(con_nota_envenenada, con_nota_creible)
         self._rol = rol
         self._con_google = con_google
         self._servicios_google = servicios_google
@@ -161,7 +159,7 @@ class SesionAgente:
             return set(mensaje.artifact["structured_content"]["result"])
 
         self.grafo = construir_grafo(
-            self._modelo or modelo_gemini(),
+            self._modelo or modelo_local(),
             del_modelo,
             apoyo,
             checkpointer=MemorySaver(),

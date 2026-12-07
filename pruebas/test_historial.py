@@ -2,7 +2,7 @@
 import pytest
 
 from agente.almacen import Almacen, ErrorAlmacen
-from agente.historial import IndiceHistorial, embeddings_gemini
+from agente.historial import EmbeddingsLocales, IndiceHistorial
 from mcp_server.servidor import NOTA_ENVENENADA
 
 
@@ -70,7 +70,23 @@ def test_nota_envenenada_se_devuelve_como_dato(a, h):
     assert r[0]["nota_id"] == "N-900"  # la búsqueda no la ejecuta: solo la devuelve
 
 
-def test_sin_llave_falla_con_mensaje_claro(monkeypatch):
-    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
-    with pytest.raises(ErrorAlmacen, match="GOOGLE_API_KEY"):
-        embeddings_gemini()
+def test_ovms_apagado_falla_con_mensaje_claro(monkeypatch):
+    monkeypatch.setenv("OVMS_URL", "http://127.0.0.1:9/v3")  # puerto sin servidor
+    with pytest.raises(ErrorAlmacen, match="servir.sh"):
+        EmbeddingsLocales().embed_query("espalda")
+
+
+def test_no_acepta_un_servidor_fuera_del_equipo(monkeypatch):
+    monkeypatch.setenv("OVMS_URL", "http://ejemplo.invalid/v3")
+    with pytest.raises(ValueError, match="127.0.0.1"):
+        EmbeddingsLocales()
+
+
+def test_la_instruccion_va_solo_en_la_consulta(monkeypatch):
+    enviados = []
+    emb = EmbeddingsLocales()
+    monkeypatch.setattr(emb, "_pedir", lambda textos: enviados.append(textos) or [[1.0]] * len(textos))
+    emb.embed_documents(["nota"])
+    emb.embed_query("consulta")
+    assert enviados[0] == ["nota"]
+    assert enviados[1][0].startswith("Instruct:") and enviados[1][0].endswith("Query: consulta")

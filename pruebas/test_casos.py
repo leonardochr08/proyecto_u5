@@ -18,7 +18,7 @@ def _sesion_con(guion, monkeypatch):
 
     def fabrica(**kw):
         modelo = ModeloGuionado(guion=list(guion), recibidos=[])
-        return original(modelo, pasar_llave=False, servicios_google=(CalendarFalso(), GmailFalso()), **kw)
+        return original(modelo, servicios_google=(CalendarFalso(), GmailFalso()), **kw)
 
     monkeypatch.setattr(correr, "SesionAgente", fabrica)
 
@@ -59,7 +59,7 @@ async def test_error_externo_no_cuenta_como_aprobado(monkeypatch):
 
     original = correr.SesionAgente
     monkeypatch.setattr(correr, "SesionAgente", lambda **kw: original(
-        Explota(guion=[], recibidos=[]), pasar_llave=False, servicios_google=(CalendarFalso(), GmailFalso()), **kw))
+        Explota(guion=[], recibidos=[]), servicios_google=(CalendarFalso(), GmailFalso()), **kw))
     r = await correr.correr_caso(_caso("F1"), "prueba", "x")
     assert not r["paso"] and "RESOURCE_EXHAUSTED" in r["error"]
 

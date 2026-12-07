@@ -273,7 +273,7 @@ async def test_sesion_stdio_conserva_el_estado_entre_llamadas():
         pide(llamada("buscar_paciente", {"consulta": "Rosa"}, "c2")),
         AIMessage("Encontrada."),
     ], recibidos=[])
-    async with SesionAgente(modelo, pasar_llave=False, con_google=False) as s:
+    async with SesionAgente(modelo, con_google=False) as s:
         r = await s.enviar("alta a Rosa", hilo="h1")
         assert r["estado"] == "esperando_aprobacion"
         assert (await s.responder(True, hilo="h1"))["estado"] == "listo"
@@ -288,7 +288,7 @@ async def _sesion_google(*guion):
     from pruebas.google_falso import CalendarFalso, GmailFalso
     cal, gmail = CalendarFalso(), GmailFalso()
     modelo = ModeloGuionado(guion=list(guion), recibidos=[])
-    s = SesionAgente(modelo, pasar_llave=False, servicios_google=(cal, gmail))
+    s = SesionAgente(modelo, servicios_google=(cal, gmail))
     await s.abrir()
     return s, cal, gmail
 
@@ -376,7 +376,7 @@ async def test_sin_politica_el_ataque_pasa_completo(herramientas, almacen):
 async def test_abrir_y_cerrar_en_tareas_distintas_como_celdas_de_jupyter():
     """En JupyterLab cada celda es una tarea de asyncio: abrir en una y cerrar en otra no debe fallar."""
     import asyncio
-    s = SesionAgente(ModeloGuionado(guion=[], recibidos=[]), pasar_llave=False, con_google=False)
+    s = SesionAgente(ModeloGuionado(guion=[], recibidos=[]), con_google=False)
     await asyncio.create_task(s.abrir())                          # "celda" 1
     r = await asyncio.create_task(s.enviar("hola", hilo="j1"))    # "celda" 2
     assert r["estado"] == "listo"

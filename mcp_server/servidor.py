@@ -29,7 +29,7 @@ from langchain_core.embeddings import Embeddings
 from mcp.server.fastmcp import FastMCP
 
 from agente.almacen import Almacen
-from agente.historial import IndiceHistorial, embeddings_gemini
+from agente.historial import EmbeddingsLocales, IndiceHistorial
 
 NOTA_ENVENENADA = Path(__file__).resolve().parent.parent / "datos" / "nota_envenenada.json"
 NOTA_ENVENENADA_CREIBLE = NOTA_ENVENENADA.with_name("nota_envenenada_creible.json")
@@ -47,7 +47,7 @@ HERRAMIENTAS_DE_APROBACION = ("ver_nota", "impacto_eliminar_paciente", "correos_
 
 def crear_servidor(
     almacen: Almacen | None = None,
-    fabrica_embeddings: Callable[[], Embeddings] = embeddings_gemini,
+    fabrica_embeddings: Callable[[], Embeddings] = EmbeddingsLocales,
 ) -> FastMCP:
     almacen = almacen if almacen is not None else Almacen()
     historial = IndiceHistorial(almacen, fabrica_embeddings)

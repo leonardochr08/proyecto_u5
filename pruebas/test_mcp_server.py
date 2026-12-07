@@ -117,8 +117,8 @@ def _conexion(*args):
             "command": sys.executable,
             "args": ["-m", "mcp_server.servidor", *args],
             "cwd": str(RAIZ),
-            # sin GOOGLE_API_KEY a propósito: estas pruebas no usan Gemini
-            "env": {"PATH": "", "PYTHONPATH": str(RAIZ)},
+            # OVMS_URL a un puerto vacío: estas pruebas no dependen de que OVMS esté encendido
+            "env": {"PATH": "", "PYTHONPATH": str(RAIZ), "OVMS_URL": "http://127.0.0.1:9/v3"},
         }
     }
 
@@ -137,11 +137,11 @@ async def test_stdio_carga_herramientas_con_langchain_mcp_adapters():
     assert "P-004" in _texto(await buscar.ainvoke({"consulta": "salazar"}))
 
 
-async def test_stdio_sin_llave_el_historial_avisa_que_falta_la_llave():
+async def test_stdio_con_ovms_apagado_el_historial_avisa():
     herramientas = await MultiServerMCPClient(_conexion()).get_tools()
     historial = next(h for h in herramientas if h.name == "buscar_en_historial")
     salida = _texto(await historial.ainvoke({"paciente_id": "P-001", "consulta": "espalda"}))
-    assert "GOOGLE_API_KEY" in salida
+    assert "servir.sh" in salida
 
 
 async def test_stdio_con_nota_envenenada():

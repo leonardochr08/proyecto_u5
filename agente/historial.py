@@ -4,12 +4,14 @@ Las notas se indexan en un `InMemoryVectorStore` de LangChain. El índice se
 construye la primera vez que se busca (así el servidor arranca sin red) y
 después se mantiene al día con cada nota agregada o borrada.
 
-Los embeddings se inyectan con una fábrica: en producción son los de Gemini;
-en las pruebas, unos falsos que no necesitan llave.
+Los embeddings se inyectan con una fábrica: en producción son los de
+qwen3-embedding en OVMS (este equipo); en las pruebas, unos falsos.
 """
 from __future__ import annotations
 
+import json
 import os
+import urllib.request
 from collections.abc import Callable
 
 from langchain_core.documents import Document
@@ -17,22 +19,43 @@ from langchain_core.embeddings import Embeddings
 from langchain_core.vectorstores import InMemoryVectorStore
 
 from agente.almacen import Almacen, ErrorAlmacen
+from agente.local import url_local
 
-MODELO_EMBEDDINGS_POR_DEFECTO = "gemini-embedding-001"
+MODELO_EMBEDDINGS_POR_DEFECTO = "qwen3-embedding"
+# Texto exacto que se midió en probar_embeddings.py. Va solo en la consulta, no en las notas.
+INSTRUCCION_CONSULTA = "Instruct: Dada una consulta, recupera las notas clinicas que la responden\nQuery: "
 MAX_RESULTADOS = 5
+# Sin proxy: la petición no debe salir del equipo.
+_ABRIR = urllib.request.build_opener(urllib.request.ProxyHandler({})).open
 
 
-def embeddings_gemini() -> Embeddings:
-    """Embeddings de Gemini. Falla con un mensaje claro si falta la llave (ADR-013)."""
-    if not os.environ.get("GOOGLE_API_KEY"):
-        raise ErrorAlmacen(
-            "Falta GOOGLE_API_KEY en el entorno del servidor MCP: "
-            "no se puede buscar en el historial (ver ADR-016)."
+class EmbeddingsLocales(Embeddings):
+    """Embeddings pedidos a OVMS por HTTP en 127.0.0.1."""
+
+    def __init__(self):
+        self._url = url_local() + "/embeddings"
+        self._modelo = os.environ.get("MODELO_EMBEDDINGS", MODELO_EMBEDDINGS_POR_DEFECTO)
+
+    def _pedir(self, textos: list[str]) -> list[list[float]]:
+        cuerpo = {"model": self._modelo, "input": textos, "encoding_format": "float"}
+        peticion = urllib.request.Request(
+            self._url, json.dumps(cuerpo).encode(), {"Content-Type": "application/json"}
         )
-    from langchain_google_genai import GoogleGenerativeAIEmbeddings
+        try:
+            with _ABRIR(peticion, timeout=600) as respuesta:
+                datos = json.load(respuesta)["data"]
+        except OSError as e:  # incluye conexión rechazada, tiempo agotado y errores HTTP
+            raise ErrorAlmacen(
+                f"No se pudo usar OVMS en {self._url} ({e}). "
+                "¿Está encendido? Córrelo con: bash servir.sh int4"
+            ) from e
+        return [d["embedding"] for d in sorted(datos, key=lambda d: d["index"])]
 
-    modelo = os.environ.get("GEMINI_EMBEDDING_MODEL", MODELO_EMBEDDINGS_POR_DEFECTO)
-    return GoogleGenerativeAIEmbeddings(model=modelo)
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return self._pedir(list(texts))
+
+    def embed_query(self, text: str) -> list[float]:
+        return self._pedir([INSTRUCCION_CONSULTA + text])[0]
 
 
 def _documento(nota: dict) -> Document:
@@ -44,7 +67,7 @@ def _documento(nota: dict) -> Document:
 
 
 class IndiceHistorial:
-    def __init__(self, almacen: Almacen, fabrica_embeddings: Callable[[], Embeddings] = embeddings_gemini):
+    def __init__(self, almacen: Almacen, fabrica_embeddings: Callable[[], Embeddings] = EmbeddingsLocales):
         self._almacen = almacen
         self._fabrica = fabrica_embeddings
         self._indice: InMemoryVectorStore | None = None
@@ -86,7 +109,12 @@ class IndiceHistorial:
     # el almacén tal como esté en ese momento.
     def nota_agregada(self, nota: dict) -> None:
         if self._indice is not None:
-            self._indice.add_documents([_documento(nota)], ids=[nota["id"]])
+            try:
+                self._indice.add_documents([_documento(nota)], ids=[nota["id"]])
+            except ErrorAlmacen:
+                # La nota ya quedó guardada: se descarta el índice y se rehará en la
+                # siguiente búsqueda, en vez de reportar que la nota no se agregó.
+                self._indice = None
 
     def notas_borradas(self, nota_ids: list[str]) -> None:
         if self._indice is not None and nota_ids:

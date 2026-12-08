@@ -140,6 +140,7 @@ def construir_grafo(
     checkpointer=None,
     rol: str = "asistente",
     correos_registrados=lambda: set(),
+    pacientes_registrados=None,
     politica_activa: bool = True,
     prompt: str = PROMPT_SISTEMA,
 ):
@@ -150,6 +151,8 @@ def construir_grafo(
       impacto_eliminar_paciente); el modelo no las ve.
     - `correos_registrados`: función (normal o async) que da los correos de
       pacientes, para la regla de destinatarios de `guardar_borrador_correo`.
+    - `pacientes_registrados`: función (normal o async) que da {id: nombre}, para
+      comprobar el paciente al agendar. Sin ella esa regla no se aplica.
     - `politica_activa=False` y `prompt=PROMPT_BASICO`: SOLO para la comparación
       "antes y después" (ADR-020). Sin política todo se permite, nada espera
       aprobación y la salida no se redacta. Se sigue registrando en la bitácora.
@@ -193,7 +196,13 @@ def construir_grafo(
         correos = correos_registrados()
         if inspect.isawaitable(correos):
             correos = await correos
+        pacientes = None
+        if pacientes_registrados and any(c["name"] == "agendar_cita" for c in estado["messages"][-1].tool_calls):
+            pacientes = pacientes_registrados()
+            if inspect.isawaitable(pacientes):
+                pacientes = await pacientes
         ctx = Contexto(
+            pacientes=pacientes,
             rol=rol,
             correos_registrados=set(correos),
             lecturas_previas=solicitud["lecturas"],

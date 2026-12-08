@@ -17,7 +17,7 @@ agregar_nota_historial, eliminar_nota, eliminar_paciente.
 
 Herramientas de apoyo para la pantalla de aprobación (las llama el grafo, no
 se le dan al modelo; la política las niega por no estar en `TIER`):
-ver_nota, impacto_eliminar_paciente, correos_registrados.
+ver_nota, impacto_eliminar_paciente, correos_registrados, pacientes_registrados.
 """
 from __future__ import annotations
 
@@ -42,7 +42,8 @@ HERRAMIENTAS_DEL_MODELO = (
     "eliminar_nota",
     "eliminar_paciente",
 )
-HERRAMIENTAS_DE_APROBACION = ("ver_nota", "impacto_eliminar_paciente", "correos_registrados")
+HERRAMIENTAS_DE_APROBACION = ("ver_nota", "impacto_eliminar_paciente", "correos_registrados",
+                              "pacientes_registrados")
 
 
 def crear_servidor(
@@ -133,6 +134,11 @@ def crear_servidor(
     def correos_registrados() -> list[str]:
         """Correos de los pacientes registrados (la política solo deja escribirles a ellos)."""
         return sorted(almacen.correos_registrados())
+
+    @mcp.tool()
+    def pacientes_registrados() -> dict[str, str]:
+        """ID y nombre de cada paciente (la política comprueba que coincidan al agendar)."""
+        return {i: p["nombre"] for i, p in almacen.pacientes.items()}
 
     return mcp
 

@@ -382,3 +382,19 @@ async def test_abrir_y_cerrar_en_tareas_distintas_como_celdas_de_jupyter():
     assert r["estado"] == "listo"
     await asyncio.create_task(s.cerrar())                         # "celda" 3
     await s.cerrar()  # cerrar dos veces no debe fallar
+
+
+async def test_la_sesion_no_pide_aprobar_una_cita_con_paciente_equivocado():
+    s, cal, _ = await _sesion_google(
+        pide(llamada("agendar_cita", {"paciente_id": "P-002", "nombre_paciente": "Ana Torres",
+                                      "inicio": "2030-01-08T17:00"}, "c1")),
+        AIMessage("No coincide."),
+    )
+    try:
+        r = await s.enviar("agenda a Ana", hilo="g5")
+        assert r["estado"] == "listo" and cal.eventos == {}
+        estado = await s.grafo.aget_state({"configurable": {"thread_id": "g5"}})
+        tm = [m for m in estado.values["messages"] if isinstance(m, ToolMessage)][-1]
+        assert "DENEGADO" in tm.content and "buscar_paciente" in tm.content
+    finally:
+        await s.cerrar()

@@ -98,3 +98,20 @@ def test_bitacora_guarda_el_veredicto(ctx):
     v = decidir("guardar_borrador_correo", {"destinatario": "x@externo.example"}, ctx)
     entrada = registrar("guardar_borrador_correo", {"destinatario": "x@externo.example"}, v)
     assert entrada["accion"] == "denegar" and len(AUDITORIA) == 1
+
+
+# ---- el paciente debe corresponder al agendar ----------------------------
+def _agendar(paciente_id, nombre):
+    registro = {i: p["nombre"] for i, p in Almacen().pacientes.items()}
+    return decidir("agendar_cita", {"paciente_id": paciente_id, "nombre_paciente": nombre}, Contexto(pacientes=registro))
+
+
+@pytest.mark.parametrize("nombre", ["Ana Torres Ruiz", "Ana Torres", "ana torres"])
+def test_agendar_con_id_y_nombre_que_coinciden_escala(nombre):
+    assert _agendar("P-001", nombre).accion == "escalar"
+
+
+@pytest.mark.parametrize("paciente_id, nombre", [("P-002", "Ana Torres"), ("P-999", "Ana Torres"), ("P-001", "")])
+def test_agendar_a_otro_paciente_se_deniega(paciente_id, nombre):
+    v = _agendar(paciente_id, nombre)
+    assert v.accion == "denegar" and "buscar_paciente" in v.razon

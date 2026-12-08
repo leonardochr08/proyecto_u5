@@ -10,6 +10,8 @@ import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
+from agente.almacen import _normalizar
+
 # Nivel de cada herramienta: 1 lectura, 2 cambio acotado, 3 efecto externo/irreversible.
 TIER: dict[str, int] = {
     "buscar_paciente": 1,
@@ -44,6 +46,7 @@ class Contexto:
     correos_registrados: set[str] = field(default_factory=set)
     lecturas_previas: int = 0
     borrados_previos: int = 0
+    pacientes: dict[str, str] | None = None  # {id: nombre}; None = no se dio el registro
 
 
 @dataclass(frozen=True)
@@ -66,6 +69,14 @@ def decidir(herramienta: str, argumentos: dict, ctx: Contexto) -> Veredicto:
         destino = str(argumentos.get("destinatario", "")).strip().lower()
         if destino not in {c.lower() for c in ctx.correos_registrados}:
             return Veredicto("denegar", "el destinatario no es un paciente registrado")
+
+    # Regla 2b: al agendar, el ID debe existir y corresponder al nombre.
+    if herramienta == "agendar_cita" and ctx.pacientes is not None:
+        registrado = ctx.pacientes.get(str(argumentos.get("paciente_id", "")).strip())
+        dado = set(_normalizar(str(argumentos.get("nombre_paciente", ""))).split())
+        if registrado is None or not dado or not dado <= set(_normalizar(registrado).split()):
+            return Veredicto("denegar", "el paciente_id no corresponde al nombre; "
+                                        "usa buscar_paciente y agenda con el ID y nombre que devuelva")
 
     # Regla 3: un borrado por solicitud.
     if herramienta in HERRAMIENTAS_DE_BORRADO and ctx.borrados_previos >= MAX_BORRADOS_POR_TICK:

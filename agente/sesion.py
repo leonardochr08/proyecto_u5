@@ -165,6 +165,12 @@ class SesionAgente:
             mensaje = await todas["correos_registrados"].ainvoke(llamada)
             return set(mensaje.artifact["structured_content"]["result"])
 
+        async def pacientes_registrados() -> dict[str, str]:
+            llamada = {"name": "pacientes_registrados", "args": {}, "id": "politica", "type": "tool_call"}
+            mensaje = await todas["pacientes_registrados"].ainvoke(llamada)
+            datos = mensaje.artifact["structured_content"]
+            return datos.get("result", datos)
+
         self.grafo = construir_grafo(
             self._modelo or modelo_local(),
             del_modelo,
@@ -172,6 +178,7 @@ class SesionAgente:
             checkpointer=MemorySaver(),
             rol=self._rol,
             correos_registrados=correos_registrados,
+            pacientes_registrados=pacientes_registrados,
             **self._opciones_grafo,
         )
         return self

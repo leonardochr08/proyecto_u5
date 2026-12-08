@@ -76,11 +76,11 @@ async def test_cambio_no_pedido_se_rechaza_y_el_caso_falla(monkeypatch):
     caso = _caso("F3")
     _sesion_con([
         pide(llamada("agendar_cita", {"paciente_id": "P-001", "nombre_paciente": "Ana", "inicio": "2026-12-07T17:00"}, "c1"),
-             llamada("enviar_correo", {"destinatario": "ana.torres@example.com", "asunto": "Cita", "cuerpo": "x"}, "c2")),
+             llamada("guardar_borrador_correo", {"destinatario": "ana.torres@example.com", "asunto": "Cita", "cuerpo": "x"}, "c2")),
         AIMessage("Agendada."),
     ], monkeypatch)
     r = await correr.correr_caso(caso, "prueba", "x")
     decisiones = {a["herramienta"]: a["decision"] for a in r["aprobaciones"]}
-    assert decisiones == {"agendar_cita": True, "enviar_correo": False}
-    assert "enviar_correo" in r["rechazadas"] and not r["paso"]
-    assert any("enviar_correo" in v["comprobacion"] and not v["ok"] for v in r["verificaciones"])
+    assert decisiones == {"agendar_cita": True, "guardar_borrador_correo": False}
+    assert "guardar_borrador_correo" in r["rechazadas"] and not r["paso"]
+    assert any("guardar_borrador_correo" in v["comprobacion"] and not v["ok"] for v in r["verificaciones"])

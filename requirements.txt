@@ -17,11 +17,6 @@ numpy==2.4.6
 # Trazas
 langsmith==0.16.4
 
-# Google Calendar y Gmail
-google-api-python-client==2.202.0
-google-auth-oauthlib==1.5.0
-google-auth-httplib2==0.4.4
-
 # Kernel de JupyterLab y pruebas
 ipykernel==7.4.0
 pytest==9.2.0

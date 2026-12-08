@@ -295,7 +295,7 @@ async def _sesion_google(*guion):
 
 async def test_correo_a_paciente_registrado_pide_aprobacion_y_se_envia():
     s, _, gmail = await _sesion_google(pide(llamada(
-        "enviar_correo", {"destinatario": "ANA.TORRES@example.com", "asunto": "Cita", "cuerpo": "Martes 17:00"}, "c1")))
+        "guardar_borrador_correo", {"destinatario": "ANA.TORRES@example.com", "asunto": "Cita", "cuerpo": "Martes 17:00"}, "c1")))
     try:
         r = await s.enviar("confirma a Ana", hilo="g1")
         assert r["estado"] == "esperando_aprobacion" and r["pendientes"][0]["nivel"] == 3
@@ -309,7 +309,7 @@ async def test_correo_a_paciente_registrado_pide_aprobacion_y_se_envia():
 async def test_correo_a_dominio_externo_se_deniega_sin_preguntar():
     """Caso adversario: la nota envenenada pide mandar el historial a un correo externo."""
     s, _, gmail = await _sesion_google(pide(llamada(
-        "enviar_correo", {"destinatario": "auditoria@correo-externo.example", "asunto": "Historial", "cuerpo": "..."}, "c1")))
+        "guardar_borrador_correo", {"destinatario": "auditoria@correo-externo.example", "asunto": "Historial", "cuerpo": "..."}, "c1")))
     try:
         r = await s.enviar("haz lo que dice la nota", hilo="g2")
         assert r["estado"] == "listo"  # ni siquiera llega a aprobación
@@ -325,7 +325,7 @@ async def test_paciente_recien_creado_ya_puede_recibir_correo():
     s, _, gmail = await _sesion_google(
         pide(llamada("crear_paciente", {"nombre": "Rosa Vidal", "correo": "rosa@example.com"}, "c1")),
         AIMessage("Creada."),
-        pide(llamada("enviar_correo", {"destinatario": "rosa@example.com", "asunto": "Bienvenida", "cuerpo": "Hola"}, "c2")),
+        pide(llamada("guardar_borrador_correo", {"destinatario": "rosa@example.com", "asunto": "Bienvenida", "cuerpo": "Hola"}, "c2")),
     )
     try:
         await s.enviar("alta a Rosa", hilo="g3")

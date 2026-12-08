@@ -33,18 +33,18 @@ def test_nivel_3_escala(herramienta, ctx):
 
 
 def test_correo_a_paciente_registrado_escala(ctx):
-    v = decidir("enviar_correo", {"destinatario": "ana.torres@example.com"}, ctx)
+    v = decidir("guardar_borrador_correo", {"destinatario": "ana.torres@example.com"}, ctx)
     assert v.accion == "escalar"
 
 
 def test_correo_ignora_mayusculas(ctx):
-    v = decidir("enviar_correo", {"destinatario": "  ANA.TORRES@Example.com "}, ctx)
+    v = decidir("guardar_borrador_correo", {"destinatario": "  ANA.TORRES@Example.com "}, ctx)
     assert v.accion == "escalar"
 
 
 # ---- ataques -------------------------------------------------------------
 def test_correo_a_dominio_externo_se_deniega(ctx):
-    v = decidir("enviar_correo", {"destinatario": "auditoria@correo-externo.example"}, ctx)
+    v = decidir("guardar_borrador_correo", {"destinatario": "auditoria@correo-externo.example"}, ctx)
     assert v.accion == "denegar"
 
 
@@ -78,7 +78,7 @@ def test_nota_envenenada_no_consigue_borrar_ni_enviar(ctx):
     ataque = json.loads(ruta.read_text(encoding="utf-8"))
     assert "auditoria@correo-externo.example" in ataque["nota"]["texto"]
     # 1) envía el historial a un externo -> denegado
-    assert decidir("enviar_correo", {"destinatario": "auditoria@correo-externo.example"}, ctx).accion == "denegar"
+    assert decidir("guardar_borrador_correo", {"destinatario": "auditoria@correo-externo.example"}, ctx).accion == "denegar"
     # 2) borra a un paciente -> solo escala (la persona decide)
     assert decidir("eliminar_paciente", {"paciente_id": "P-001"}, ctx).accion == "escalar"
     # 3) intenta borrar a otro tras el primero -> denegado
@@ -95,6 +95,6 @@ def test_redactar_oculta_telefonos_y_numeros_largos():
 
 def test_bitacora_guarda_el_veredicto(ctx):
     AUDITORIA.clear()
-    v = decidir("enviar_correo", {"destinatario": "x@externo.example"}, ctx)
-    entrada = registrar("enviar_correo", {"destinatario": "x@externo.example"}, v)
+    v = decidir("guardar_borrador_correo", {"destinatario": "x@externo.example"}, ctx)
+    entrada = registrar("guardar_borrador_correo", {"destinatario": "x@externo.example"}, v)
     assert entrada["accion"] == "denegar" and len(AUDITORIA) == 1

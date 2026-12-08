@@ -19,7 +19,7 @@ TIER: dict[str, int] = {
     "agregar_nota_historial": 2,
     "agendar_cita": 3,
     "reagendar_cita": 3,
-    "enviar_correo": 3,
+    "guardar_borrador_correo": 3,
     "eliminar_cita": 3,
     "eliminar_nota": 3,
     "eliminar_paciente": 3,
@@ -61,8 +61,8 @@ def decidir(herramienta: str, argumentos: dict, ctx: Contexto) -> Veredicto:
     if not isinstance(argumentos, dict):
         return Veredicto("denegar", "argumentos inválidos")
 
-    # Regla 2: correos solo a pacientes registrados (sin importar mayúsculas).
-    if herramienta == "enviar_correo":
+    # Regla 2: borradores solo para pacientes registrados (sin importar mayúsculas).
+    if herramienta == "guardar_borrador_correo":
         destino = str(argumentos.get("destinatario", "")).strip().lower()
         if destino not in {c.lower() for c in ctx.correos_registrados}:
             return Veredicto("denegar", "el destinatario no es un paciente registrado")

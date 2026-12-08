@@ -23,7 +23,7 @@ Los números 001 a 020 se reutilizan con la decisión vigente; los del 021 en ad
 | [015](ADR-015-entorno-propio.md) | Entorno virtual propio del agente local | Aceptada · pendiente de implementar |
 | [016](ADR-016-embeddings-locales.md) | Búsqueda en el historial con embeddings locales | Aceptada · pendiente de implementar (modelo probado) |
 | [017](ADR-017-estructura-del-grafo.md) | Estructura del grafo con aprobación | Aceptada · heredada del 4.4, ya en el código (cambia el modelo: pendiente) |
-| [018](ADR-018-calendario-y-correo-locales.md) | Calendario en SQLite y correo como borrador | Aceptada · pendiente de implementar |
+| [018](ADR-018-calendario-y-correo-locales.md) | Calendario en SQLite y correo como borrador | Aceptada · implementada |
 | [019](ADR-019-casos-de-prueba.md) | Casos de prueba y tabla de evidencia | Aceptada · pendiente de implementar |
 | [020](ADR-020-antes-y-despues.md) | La mitigación se mide antes y después sobre los mismos casos | Aceptada · pendiente de implementar |
 | [021](ADR-021-claim-offline-capable.md) | La afirmación es "offline-capable" | Aceptada · pendiente de implementar (falta la prueba sin red) |

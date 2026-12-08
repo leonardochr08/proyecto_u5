@@ -37,6 +37,8 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.errors import GraphRecursionError
 from langgraph.types import Command
 
+from agente.borradores import BorradoresLocales
+from agente.calendario_local import CalendarioLocal
 from agente.google_servicios import Calendario, Correo, herramientas_google
 from agente.grafo import construir_grafo
 from agente.local import url_local
@@ -86,16 +88,19 @@ class SesionAgente:
         rol: str = "asistente",
         con_google: bool = True,
         servicios_google: tuple | None = None,
+        carpeta_datos: Path | str | None = None,
         politica_activa: bool = True,
         prompt: str | None = None,
     ):
-        """`con_google=False` deja fuera Calendar y Gmail (la política negará esas herramientas).
-        `servicios_google=(calendar, gmail)` permite inyectar servicios falsos en pruebas."""
+        """`con_google=False` deja fuera calendario y borradores (la política negará esas herramientas).
+        `servicios_google=(calendario, correo)` permite inyectar servicios falsos en pruebas.
+        `carpeta_datos` cambia dónde se guardan la agenda y los borradores (por defecto, el proyecto)."""
         self._modelo = modelo
         self._conexion = conexion_mcp(con_nota_envenenada, con_nota_creible)
         self._rol = rol
         self._con_google = con_google
         self._servicios_google = servicios_google
+        self._carpeta_datos = Path(carpeta_datos) if carpeta_datos else RAIZ
         self._opciones_grafo = {"politica_activa": politica_activa, **({"prompt": prompt} if prompt else {})}
         self._tarea_mcp: asyncio.Task | None = None
         self._senal_cierre: asyncio.Event | None = None
@@ -133,7 +138,7 @@ class SesionAgente:
         try:
             return self._armar(todas)
         except BaseException:
-            await self.cerrar()  # p. ej. falta el token de Google: no dejar el servidor MCP colgado
+            await self.cerrar()  # no dejar el servidor MCP colgado
             raise
 
     def _armar(self, todas: dict) -> "SesionAgente":
@@ -143,10 +148,12 @@ class SesionAgente:
 
         if self._con_google:
             if self._servicios_google is None:
-                from agente.google_auth import servicios
-                self._servicios_google = servicios()  # falla claro si no hay token (ADR-018)
+                self._servicios_google = (
+                    CalendarioLocal(self._carpeta_datos / "datos_locales" / "agenda.sqlite"),
+                    BorradoresLocales(self._carpeta_datos / "borradores"),
+                )
             calendar, gmail = self._servicios_google
-            self.calendario = Calendario(calendar, os.environ.get("CALENDAR_ID", "primary"))
+            self.calendario = Calendario(calendar)
             g_modelo, g_apoyo = herramientas_google(self.calendario, Correo(gmail) if gmail else None)
             del_modelo += g_modelo
             apoyo += g_apoyo

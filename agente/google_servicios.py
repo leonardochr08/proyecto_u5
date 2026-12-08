@@ -1,18 +1,18 @@
-"""Herramientas de Google Calendar y Gmail (ADR-008, ADR-018).
+"""Herramientas de calendario y borradores de correo (ADR-007, ADR-018).
 
-Corren en el proceso del agente, no en el servidor MCP: las credenciales OAuth
-no salen de aquí (ADR-013). La política y la aprobación las aplica el grafo.
+Corren en el proceso del agente, no en el servidor MCP. La política y la
+aprobación las aplica el grafo. El nombre del archivo viene de la versión con Google.
 
 Controles propios de este módulo:
 - El agente solo reagenda o borra citas que ÉL creó (marcadas con
-  `extendedProperties.private.clientdoc`). Los demás eventos del calendario
-  solo cuentan como "ocupado".
+  `extendedProperties.private.clientdoc`). Los demás eventos solo cuentan como "ocupado".
 - Reagendar ACTUALIZA el evento; nunca borra y crea (ADR-007).
-- No se invita a los pacientes al evento (no se envían correos desde Calendar).
+- No se invita a los pacientes al evento.
 - El título lleva solo el nombre: nada del historial clínico va al calendario.
+- Los correos no se envían: quedan como borrador.
 
-`Calendario` y `Correo` reciben el servicio de Google ya construido; en las
-pruebas se les pasa uno falso.
+`Calendario` y `Correo` reciben el servicio ya construido: los locales
+(`calendario_local`, `borradores`) o los falsos de las pruebas.
 """
 from __future__ import annotations
 
@@ -209,7 +209,7 @@ class Correo:
     def __init__(self, servicio):
         self._s = servicio
 
-    def enviar(self, destinatario: str, asunto: str, cuerpo: str) -> dict:
+    def guardar(self, destinatario: str, asunto: str, cuerpo: str) -> dict:
         if "@" not in destinatario or not asunto.strip() or not cuerpo.strip():
             raise ErrorCalendario("Faltan destinatario, asunto o cuerpo del correo.")
         msg = EmailMessage()
@@ -218,7 +218,8 @@ class Correo:
         msg.set_content(cuerpo.strip())
         crudo = base64.urlsafe_b64encode(msg.as_bytes()).decode()
         r = self._s.users().messages().send(userId="me", body={"raw": crudo}).execute()
-        return {"enviado": True, "mensaje_id": r.get("id", ""), "destinatario": destinatario.strip(), "asunto": asunto.strip()}
+        return {"guardado": True, "borrador": r.get("id", ""), "destinatario": destinatario.strip(),
+                "asunto": asunto.strip(), "aviso": "No se envió: quedó guardado como borrador."}
 
 
 # ---- herramientas LangChain ------------------------------------------------------
@@ -250,14 +251,14 @@ def herramientas_google(calendario: Calendario, correo: Correo | None) -> tuple[
         """Datos de una cita del consultorio (apoyo para la pantalla de aprobación)."""
         return calendario.ver(cita_id)
 
-    def enviar_correo(destinatario: str, asunto: str, cuerpo: str) -> dict:
-        """Envía un correo a un paciente REGISTRADO (por ejemplo, para confirmar una cita).
-        No incluyas notas del historial clínico en el cuerpo."""
-        return correo.enviar(destinatario, asunto, cuerpo)
+    def guardar_borrador_correo(destinatario: str, asunto: str, cuerpo: str) -> dict:
+        """Guarda un BORRADOR de correo para un paciente REGISTRADO (por ejemplo, para confirmar
+        una cita). No lo envía. No incluyas notas del historial clínico en el cuerpo."""
+        return correo.guardar(destinatario, asunto, cuerpo)
 
     del_modelo = [consultar_disponibilidad, agendar_cita, reagendar_cita, eliminar_cita]
     if correo is not None:
-        del_modelo.append(enviar_correo)
+        del_modelo.append(guardar_borrador_correo)
     return (
         [StructuredTool.from_function(f) for f in del_modelo],
         [StructuredTool.from_function(ver_cita)],

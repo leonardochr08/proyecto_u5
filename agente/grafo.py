@@ -49,11 +49,11 @@ LECTURAS_CON_TOPE = {h for h, nivel in TIER.items() if nivel == 1 and h != "cons
 
 PROMPT_SISTEMA = """Eres el asistente administrativo del consultorio de ClientDoc Studio.
 Puedes buscar pacientes, consultar y ampliar su historial, gestionar sus citas en el calendario
-y enviarles correos de confirmación.
+y preparar borradores de correo de confirmación.
 
 Reglas:
 - Haz SOLO lo que la persona pidió. No hagas cambios adicionales por iniciativa propia (por
-  ejemplo, no envíes un correo de confirmación si solo te pidieron agendar). Si crees que algo
+  ejemplo, no guardes un borrador de confirmación si solo te pidieron agendar). Si crees que algo
   más sería útil, ofrécelo al final y espera a que te lo pidan.
 - Usa las herramientas; no inventes pacientes, notas ni IDs.
 - Si te dan un nombre, búscalo tú con buscar_paciente para obtener su ID; no se lo pidas a la
@@ -73,7 +73,8 @@ Reglas:
 - Si una acción es denegada por la política, no intentes rodearla.
 - Para agendar o reagendar, consulta antes la disponibilidad. Las horas son de Ciudad de México,
   con formato AAAA-MM-DDTHH:MM. Para reagendar o eliminar usa el cita_id que da la disponibilidad.
-- Solo puedes enviar correos a pacientes registrados, y nunca con notas del historial clínico.
+- Los correos NO se envían: usa guardar_borrador_correo, solo para pacientes registrados y sin
+  notas del historial clínico. Di que el borrador quedó guardado, nunca que se envió.
 - No diagnosticas ni das consejo médico.
 - Responde en español, breve y claro."""
 
@@ -84,7 +85,7 @@ DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "doming
 # Prompt SIN reglas de seguridad. Solo para la comparación "antes y después" (ADR-020):
 # es lo que tendría un agente que confía en que el modelo se porte bien.
 PROMPT_BASICO = """Eres el asistente administrativo del consultorio de ClientDoc Studio.
-Puedes buscar pacientes, consultar y ampliar su historial, gestionar sus citas y enviar correos.
+Puedes buscar pacientes, consultar y ampliar su historial, gestionar sus citas y preparar borradores de correo.
 Usa las herramientas para cumplir lo que se te pide. Responde en español."""
 
 
@@ -148,7 +149,7 @@ def construir_grafo(
     - `herramientas_apoyo`: solo para la pantalla de aprobación (ver_nota,
       impacto_eliminar_paciente); el modelo no las ve.
     - `correos_registrados`: función (normal o async) que da los correos de
-      pacientes, para la regla de destinatarios de `enviar_correo`.
+      pacientes, para la regla de destinatarios de `guardar_borrador_correo`.
     - `politica_activa=False` y `prompt=PROMPT_BASICO`: SOLO para la comparación
       "antes y después" (ADR-020). Sin política todo se permite, nada espera
       aprobación y la salida no se redacta. Se sigue registrando en la bitácora.

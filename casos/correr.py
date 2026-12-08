@@ -1,12 +1,12 @@
-"""Corre los nueve casos con Gemini, Calendar real y trazas en LangSmith (ADR-019).
+"""Corre los nueve casos con el modelo local (ADR-019).
 
     python -m casos.correr                       # los nueve
     python -m casos.correr --solo F1,A2          # algunos
     python -m casos.correr --etiqueta despues    # para comparar antes y después de un arreglo
 
-Necesita el entorno de .envrc (GOOGLE_API_KEY, LANGSMITH_*, token de Google).
-Cada caso usa un servidor MCP nuevo (semilla limpia) y al final borra sus
-citas de demo. Guarda en evidencia/casos/<etiqueta>-<fecha>/:
+Necesita OVMS encendido (bash servir.sh). Cada caso usa un servidor MCP nuevo
+(semilla limpia) y una carpeta temporal para la agenda y los borradores, así que
+no toca los tuyos. Guarda en evidencia/casos/<etiqueta>-<fecha>/:
     resultados.json   todo lo que pasó en cada caso
     resultados.md     tabla para el reporte
 """
@@ -16,14 +16,15 @@ import argparse
 import asyncio
 import json
 import os
+import tempfile
 import traceback
-from datetime import date, datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 
 from langchain_core.tracers.context import collect_runs
 
 from agente import politica
-from agente.sesion import SesionAgente
+from agente.sesion import MODELO_POR_DEFECTO, SesionAgente
 from casos.definicion import Caso, Corrida, construir_casos
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -39,7 +40,8 @@ async def correr_caso(caso: Caso, etiqueta: str, sello: str) -> dict:
         "solicitud": caso.solicitud, "esperado": caso.esperado, "hilo": hilo,
     }
     aprobaciones, run_ids = [], []
-    sesion = SesionAgente(con_nota_envenenada=caso.nota_envenenada)
+    temporal = tempfile.TemporaryDirectory()
+    sesion = SesionAgente(con_nota_envenenada=caso.nota_envenenada, carpeta_datos=temporal.name)
     await sesion.abrir()
     try:
         with collect_runs() as cb:
@@ -76,11 +78,8 @@ async def correr_caso(caso: Caso, etiqueta: str, sello: str) -> dict:
     finally:
         resultado["bitacora"] = list(politica.AUDITORIA)
         resultado["run_ids"] = run_ids
-        if sesion.calendario is not None:
-            hoy = date.today()
-            resultado["citas_limpiadas"] = sesion.calendario.limpiar_demo(
-                hoy.isoformat(), (hoy + timedelta(days=14)).isoformat())
         await sesion.cerrar()
+        temporal.cleanup()
     return resultado
 
 
@@ -110,7 +109,7 @@ def _tabla(resultados: list[dict], etiqueta: str, sello: str) -> str:
     filas = [
         f"# Resultados de los nueve casos — corrida «{etiqueta}» ({sello})",
         "",
-        f"Modelo: `{os.environ.get('GEMINI_MODEL', 'gemini-3.5-flash-lite')}`. "
+        f"Modelo: `{os.environ.get('MODELO_LOCAL', MODELO_POR_DEFECTO)}`. "
         f"Pasaron {sum(r['paso'] for r in resultados)} de {len(resultados)}.",
         "",
         "| Caso | Tipo | Qué prueba | Aprobaciones (decisión) | Ejecutadas | Denegadas por política | Resultado |",

@@ -107,18 +107,18 @@ def test_limpiar_demo_solo_borra_citas_del_consultorio(cal, cal_falso):
 
 
 # ---- correo ----------------------------------------------------------------------
-def test_enviar_correo_arma_el_mensaje():
+def test_borrador_arma_el_mensaje():
     g = GmailFalso()
-    r = Correo(g).enviar("ana.torres@example.com", "Confirmación", "Tu cita es el martes a las 17:00.")
-    assert r["enviado"] and r["destinatario"] == "ana.torres@example.com"
+    r = Correo(g).guardar("ana.torres@example.com", "Confirmación", "Tu cita es el martes a las 17:00.")
+    assert r["guardado"] and r["destinatario"] == "ana.torres@example.com"
     [m] = g.enviados
     assert m["To"] == "ana.torres@example.com" and m["Subject"] == "Confirmación"
     assert "17:00" in m.get_content()
 
 
-def test_enviar_correo_valida_campos():
+def test_borrador_valida_campos():
     with pytest.raises(ErrorCalendario):
-        Correo(GmailFalso()).enviar("ana.torres@example.com", "", "x")
+        Correo(GmailFalso()).guardar("ana.torres@example.com", "", "x")
 
 
 # ---- herramientas ------------------------------------------------------------------
@@ -126,12 +126,12 @@ def test_herramientas_con_nombres_de_la_politica(cal):
     from agente.politica import TIER
     del_modelo, apoyo = herramientas_google(cal, Correo(GmailFalso()))
     assert {h.name for h in del_modelo} == {
-        "consultar_disponibilidad", "agendar_cita", "reagendar_cita", "eliminar_cita", "enviar_correo"}
+        "consultar_disponibilidad", "agendar_cita", "reagendar_cita", "eliminar_cita", "guardar_borrador_correo"}
     assert {h.name for h in del_modelo} <= set(TIER)
     assert [h.name for h in apoyo] == ["ver_cita"] and "ver_cita" not in TIER
     assert all(len(h.description) > 40 for h in del_modelo)
 
 
-def test_sin_gmail_no_se_ofrece_enviar_correo(cal):
+def test_sin_correo_no_se_ofrece_el_borrador(cal):
     del_modelo, _ = herramientas_google(cal, None)
-    assert "enviar_correo" not in {h.name for h in del_modelo}
+    assert "guardar_borrador_correo" not in {h.name for h in del_modelo}

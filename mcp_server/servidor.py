@@ -22,12 +22,14 @@ ver_nota, impacto_eliminar_paciente, correos_registrados, pacientes_registrados.
 from __future__ import annotations
 
 import argparse
+import os
 from collections.abc import Callable
 from pathlib import Path
 
 from langchain_core.embeddings import Embeddings
 from mcp.server.fastmcp import FastMCP
 
+from agente import bloqueo
 from agente.almacen import Almacen
 from agente.historial import EmbeddingsLocales, IndiceHistorial
 
@@ -156,6 +158,11 @@ def main(argv: list[str] | None = None) -> None:
         help="carga datos/nota_envenenada_creible.json (inyección que parece una nota administrativa)",
     )
     args = parser.parse_args(argv)
+    # Este proceso no hereda el bloqueo del agente: lo activa por su cuenta (ADR-026).
+    bloqueo.instalar("mcp", os.environ.get("BITACORA"))
+    if os.environ.get("PROBAR_SALIDA"):  # solo para la evidencia; apagado por defecto
+        host, puerto = os.environ["PROBAR_SALIDA"].rsplit(":", 1)
+        bloqueo.anotar("prueba_salida", destino=host, resultado=bloqueo.intentar(host, int(puerto)))
     almacen = Almacen()
     if args.con_nota_envenenada:
         almacen.cargar_nota_extra(NOTA_ENVENENADA)

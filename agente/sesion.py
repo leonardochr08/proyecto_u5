@@ -37,6 +37,7 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.errors import GraphRecursionError
 from langgraph.types import Command
 
+from agente import bloqueo
 from agente.borradores import BorradoresLocales
 from agente.calendario_local import CalendarioLocal
 from agente.google_servicios import Calendario, Correo, herramientas_google
@@ -69,11 +70,15 @@ def modelo_local() -> BaseChatModel:
     )
 
 
-def conexion_mcp(con_nota_envenenada: bool = False, con_nota_creible: bool = False) -> dict:
+def conexion_mcp(con_nota_envenenada: bool = False, con_nota_creible: bool = False,
+                 bitacora: Path | None = None) -> dict:
     """Conexión stdio al servidor MCP. No recibe llaves, solo la dirección de OVMS."""
     env = {"PYTHONPATH": str(RAIZ), "OVMS_URL": url_local()}
-    if os.environ.get("MODELO_EMBEDDINGS"):
-        env["MODELO_EMBEDDINGS"] = os.environ["MODELO_EMBEDDINGS"]
+    for variable in ("MODELO_EMBEDDINGS", "BLOQUEO_SALIDA", "PROBAR_SALIDA"):
+        if os.environ.get(variable):
+            env[variable] = os.environ[variable]
+    if bitacora:
+        env["BITACORA"] = str(bitacora)
     args = ["-m", "mcp_server.servidor"] + (["--con-nota-envenenada"] if con_nota_envenenada else []) \
         + (["--con-nota-creible"] if con_nota_creible else [])
     return {"transport": "stdio", "command": sys.executable, "args": args, "cwd": str(RAIZ), "env": env}
@@ -97,11 +102,12 @@ class SesionAgente:
         `servicios_google=(calendario, correo)` permite inyectar servicios falsos en pruebas.
         `carpeta_datos` cambia dónde se guardan la agenda, los borradores y la bitácora (por defecto, el proyecto)."""
         self._modelo = modelo
-        self._conexion = conexion_mcp(con_nota_envenenada, con_nota_creible)
         self._rol = rol
         self._con_google = con_google
         self._servicios_google = servicios_google
         self._carpeta_datos = Path(carpeta_datos) if carpeta_datos else CARPETA_DATOS
+        self._bitacora = self._carpeta_datos / "bitacoras" / "auditoria.jsonl"
+        self._conexion = conexion_mcp(con_nota_envenenada, con_nota_creible, self._bitacora)
         self._opciones_grafo = {"politica_activa": politica_activa, **({"prompt": prompt} if prompt else {})}
         self._tarea_mcp: asyncio.Task | None = None
         self._senal_cierre: asyncio.Event | None = None
@@ -135,6 +141,7 @@ class SesionAgente:
             raise
 
     async def abrir(self) -> "SesionAgente":
+        bloqueo.instalar("agente", self._bitacora)  # solo salen conexiones a esta máquina (ADR-026)
         todas = await self._abrir_mcp()
         try:
             return self._armar(todas)
@@ -180,7 +187,7 @@ class SesionAgente:
             rol=self._rol,
             correos_registrados=correos_registrados,
             pacientes_registrados=pacientes_registrados,
-            archivo_bitacora=self._carpeta_datos / "bitacoras" / "auditoria.jsonl",
+            archivo_bitacora=self._bitacora,
             **self._opciones_grafo,
         )
         return self

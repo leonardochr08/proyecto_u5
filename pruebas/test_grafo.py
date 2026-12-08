@@ -411,3 +411,13 @@ async def test_la_sesion_escribe_la_bitacora_con_la_decision_humana(tmp_path):
         await s.cerrar()
     texto = (tmp_path / "bitacoras" / "auditoria.jsonl").read_text(encoding="utf-8")
     assert [json.loads(x)["accion"] for x in texto.splitlines()] == ["escalar", "rechazado"]
+
+
+async def test_el_servidor_mcp_tambien_bloquea_la_salida(monkeypatch, tmp_path):
+    # 192.0.2.1 está reservada para ejemplos: aunque el bloqueo fallara, no llega a nadie.
+    monkeypatch.setenv("PROBAR_SALIDA", "192.0.2.1:80")
+    async with SesionAgente(ModeloGuionado(guion=[], recibidos=[]), con_google=False):
+        pass
+    lineas = [json.loads(x) for x in (tmp_path / "bitacoras" / "auditoria.jsonl").read_text("utf-8").splitlines()]
+    assert [(e["accion"], e["proceso"]) for e in lineas] == [("salida_bloqueada", "mcp"), ("prueba_salida", "mcp")]
+    assert lineas[-1]["resultado"] == "bloqueado"

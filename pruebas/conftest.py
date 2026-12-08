@@ -51,6 +51,8 @@ def sin_trazas(monkeypatch):
 def datos_temporales(monkeypatch, tmp_path):
     """Las pruebas no escriben en la agenda, los borradores ni la bitácora del proyecto."""
     monkeypatch.setattr("agente.sesion.CARPETA_DATOS", tmp_path)
+    monkeypatch.delenv("BLOQUEO_SALIDA", raising=False)
+    monkeypatch.delenv("PROBAR_SALIDA", raising=False)
 
 
 @pytest.fixture

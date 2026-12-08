@@ -4,6 +4,7 @@ El modelo es un guion: cada turno devuelve el siguiente AIMessage. Las
 herramientas son las del servidor MCP real, conectado en memoria.
 """
 
+import json
 from datetime import datetime
 
 import pytest
@@ -398,3 +399,15 @@ async def test_la_sesion_no_pide_aprobar_una_cita_con_paciente_equivocado():
         assert "DENEGADO" in tm.content and "buscar_paciente" in tm.content
     finally:
         await s.cerrar()
+
+
+async def test_la_sesion_escribe_la_bitacora_con_la_decision_humana(tmp_path):
+    s, _, _ = await _sesion_google(pide(llamada(
+        "guardar_borrador_correo", {"destinatario": "ana.torres@example.com", "asunto": "Cita", "cuerpo": "x"}, "c1")))
+    try:
+        await s.enviar("confirma a Ana", hilo="g6")
+        await s.responder(False, hilo="g6")
+    finally:
+        await s.cerrar()
+    texto = (tmp_path / "bitacoras" / "auditoria.jsonl").read_text(encoding="utf-8")
+    assert [json.loads(x)["accion"] for x in texto.splitlines()] == ["escalar", "rechazado"]

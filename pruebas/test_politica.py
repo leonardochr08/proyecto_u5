@@ -100,6 +100,17 @@ def test_bitacora_guarda_el_veredicto(ctx):
     assert entrada["accion"] == "denegar" and len(AUDITORIA) == 1
 
 
+def test_bitacora_en_archivo_agrega_una_linea_por_veredicto(ctx, tmp_path):
+    archivo = tmp_path / "bitacoras" / "auditoria.jsonl"
+    for herramienta, argumentos in [("buscar_paciente", {"consulta": "ana"}),
+                                    ("agregar_nota_historial", {"texto": "Llamar al 55 5550 0101"})]:
+        registrar(herramienta, argumentos, decidir(herramienta, argumentos, ctx), archivo)
+    lineas = [json.loads(x) for x in archivo.read_text(encoding="utf-8").splitlines()]
+    assert [(e["herramienta"], e["accion"]) for e in lineas] == [
+        ("buscar_paciente", "permitir"), ("agregar_nota_historial", "escalar")]
+    assert "5550" not in archivo.read_text(encoding="utf-8")
+
+
 # ---- el paciente debe corresponder al agendar ----------------------------
 def _agendar(paciente_id, nombre):
     registro = {i: p["nombre"] for i, p in Almacen().pacientes.items()}

@@ -6,9 +6,11 @@ escalar (esperar aprobación humana).
 """
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from pathlib import Path
 
 from agente.almacen import _normalizar
 
@@ -109,8 +111,13 @@ def redactar(texto: str) -> str:
 AUDITORIA: list[dict] = []
 
 
-def registrar(herramienta: str, argumentos: dict, veredicto: Veredicto) -> dict:
-    """Guarda cada veredicto: quién pidió qué y qué se decidió."""
+def registrar(herramienta: str, argumentos: dict, veredicto: Veredicto,
+              archivo: Path | None = None) -> dict:
+    """Guarda cada veredicto: quién pidió qué y qué se decidió.
+
+    Con `archivo`, además lo agrega como una línea JSON (ADR-011). Si no se puede
+    escribir, el error sube y la herramienta no se ejecuta: sin registro no hay acción.
+    """
     entrada = {
         "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "herramienta": herramienta,
@@ -119,4 +126,8 @@ def registrar(herramienta: str, argumentos: dict, veredicto: Veredicto) -> dict:
         "razon": veredicto.razon,
     }
     AUDITORIA.append(entrada)
+    if archivo is not None:
+        archivo.parent.mkdir(parents=True, exist_ok=True)
+        with archivo.open("a", encoding="utf-8") as salida:
+            salida.write(json.dumps(entrada, ensure_ascii=False) + "\n")
     return entrada

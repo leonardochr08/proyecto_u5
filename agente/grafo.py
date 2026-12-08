@@ -143,6 +143,7 @@ def construir_grafo(
     pacientes_registrados=None,
     politica_activa: bool = True,
     prompt: str = PROMPT_SISTEMA,
+    archivo_bitacora=None,
 ):
     """Compila el grafo.
 
@@ -153,6 +154,8 @@ def construir_grafo(
       pacientes, para la regla de destinatarios de `guardar_borrador_correo`.
     - `pacientes_registrados`: función (normal o async) que da {id: nombre}, para
       comprobar el paciente al agendar. Sin ella esa regla no se aplica.
+    - `archivo_bitacora`: ruta donde se agrega cada veredicto como línea JSON.
+      Sin ella la bitácora queda solo en memoria.
     - `politica_activa=False` y `prompt=PROMPT_BASICO`: SOLO para la comparación
       "antes y después" (ADR-020). Sin política todo se permite, nada espera
       aprobación y la salida no se redacta. Se sigue registrando en la bitácora.
@@ -218,7 +221,7 @@ def construir_grafo(
                              else Veredicto("denegar", f"herramienta desconocida: {nombre}"))
             else:
                 veredicto = decidir(nombre, args, ctx)
-            registrar(nombre, args, veredicto)
+            registrar(nombre, args, veredicto, archivo_bitacora)
             # Lo permitido o escalado consume cupo de la solicitud, aunque luego se rechace.
             if veredicto.accion != "denegar":
                 if nombre in LECTURAS_CON_TOPE:
@@ -292,7 +295,7 @@ def construir_grafo(
             if r["accion"] == "escalar":
                 d = decisiones.get(id_, {"aprobado": False, "motivo": "sin respuesta"})
                 registrar(nombre, args, Veredicto("aprobado" if d["aprobado"] else "rechazado",
-                                                  d["motivo"] or "decisión humana"))
+                                                  d["motivo"] or "decisión humana"), archivo_bitacora)
                 if not d["aprobado"]:
                     motivo = f" Motivo: {d['motivo']}" if d["motivo"] else ""
                     mensajes.append(ToolMessage(

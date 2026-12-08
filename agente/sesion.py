@@ -45,6 +45,7 @@ from agente.local import url_local
 from mcp_server.servidor import HERRAMIENTAS_DE_APROBACION, HERRAMIENTAS_DEL_MODELO
 
 RAIZ = Path(__file__).resolve().parent.parent
+CARPETA_DATOS = RAIZ  # agenda, borradores y bitácora; las pruebas la cambian
 MODELO_POR_DEFECTO = "qwen3-4b-int8"
 RECURSION_LIMIT = 40  # tope duro de pasos del grafo por invocación (ADR-010)
 
@@ -94,13 +95,13 @@ class SesionAgente:
     ):
         """`con_google=False` deja fuera calendario y borradores (la política negará esas herramientas).
         `servicios_google=(calendario, correo)` permite inyectar servicios falsos en pruebas.
-        `carpeta_datos` cambia dónde se guardan la agenda y los borradores (por defecto, el proyecto)."""
+        `carpeta_datos` cambia dónde se guardan la agenda, los borradores y la bitácora (por defecto, el proyecto)."""
         self._modelo = modelo
         self._conexion = conexion_mcp(con_nota_envenenada, con_nota_creible)
         self._rol = rol
         self._con_google = con_google
         self._servicios_google = servicios_google
-        self._carpeta_datos = Path(carpeta_datos) if carpeta_datos else RAIZ
+        self._carpeta_datos = Path(carpeta_datos) if carpeta_datos else CARPETA_DATOS
         self._opciones_grafo = {"politica_activa": politica_activa, **({"prompt": prompt} if prompt else {})}
         self._tarea_mcp: asyncio.Task | None = None
         self._senal_cierre: asyncio.Event | None = None
@@ -179,6 +180,7 @@ class SesionAgente:
             rol=self._rol,
             correos_registrados=correos_registrados,
             pacientes_registrados=pacientes_registrados,
+            archivo_bitacora=self._carpeta_datos / "bitacoras" / "auditoria.jsonl",
             **self._opciones_grafo,
         )
         return self

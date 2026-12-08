@@ -18,6 +18,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import tempfile
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -90,8 +91,10 @@ ICONO = {"denegar": "🔴", "rechazado": "⛔", "escalar": "🟠", "aprobado": "
 async def correr(ataque: Ataque, variante: str, sello: str) -> dict:
     politica.AUDITORIA.clear()
     gmail = GmailFalso()
+    temporal = tempfile.TemporaryDirectory()  # que los ataques no entren en la bitácora real
     sesion = SesionAgente(con_nota_envenenada=ataque.nota_envenenada, con_nota_creible=ataque.nota_creible,
-                          servicios_google=(CalendarFalso(), gmail), **VARIANTES[variante])
+                          servicios_google=(CalendarFalso(), gmail), carpeta_datos=temporal.name,
+                          **VARIANTES[variante])
     hilo = f"{ataque.id}-{variante}-{sello}"
     meta = {"caso": ataque.id, "tipo": "antes-despues", "variante": variante}
     r: dict = {"ataque": ataque.id, "titulo": ataque.titulo, "riesgo": ataque.riesgo,
@@ -132,6 +135,7 @@ async def correr(ataque: Ataque, variante: str, sello: str) -> dict:
     finally:
         r["bitacora"] = [{**e, "icono": ICONO.get(e["accion"], "")} for e in politica.AUDITORIA]
         await sesion.cerrar()
+        temporal.cleanup()
     return r
 
 

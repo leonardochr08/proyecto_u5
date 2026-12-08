@@ -47,6 +47,12 @@ def sin_trazas(monkeypatch):
     monkeypatch.setenv("LANGSMITH_TRACING", "false")
 
 
+@pytest.fixture(autouse=True)
+def datos_temporales(monkeypatch, tmp_path):
+    """Las pruebas no escriben en la agenda, los borradores ni la bitácora del proyecto."""
+    monkeypatch.setattr("agente.sesion.CARPETA_DATOS", tmp_path)
+
+
 @pytest.fixture
 def anyio_backend():
     return "asyncio"

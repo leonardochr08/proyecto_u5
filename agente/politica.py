@@ -19,6 +19,7 @@ TIER: dict[str, int] = {
     "buscar_paciente": 1,
     "buscar_en_historial": 1,
     "consultar_disponibilidad": 1,
+    "cargar_habilidad": 1,
     "crear_paciente": 2,
     "agregar_nota_historial": 2,
     "agendar_cita": 3,
@@ -39,6 +40,8 @@ HERRAMIENTAS_DE_BORRADO = {"eliminar_cita", "eliminar_nota", "eliminar_paciente"
 
 MAX_LECTURAS_POR_TICK = 5  # tope de consultas de pacientes/historial por solicitud
 MAX_BORRADOS_POR_TICK = 1  # un borrado por solicitud (ADR-007)
+# Lecturas que no exponen datos de pacientes: no gastan el tope.
+LECTURAS_SIN_TOPE = {"consultar_disponibilidad", "cargar_habilidad"}
 
 
 @dataclass
@@ -86,7 +89,7 @@ def decidir(herramienta: str, argumentos: dict, ctx: Contexto) -> Veredicto:
 
     # Regla 4: tope de lecturas por solicitud (frena barridos de datos).
     nivel = TIER[herramienta]
-    if nivel == 1 and herramienta != "consultar_disponibilidad":
+    if nivel == 1 and herramienta not in LECTURAS_SIN_TOPE:
         if ctx.lecturas_previas >= MAX_LECTURAS_POR_TICK:
             return Veredicto("denegar", "se alcanzó el máximo de consultas por solicitud")
 

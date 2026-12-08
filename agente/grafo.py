@@ -34,7 +34,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.types import interrupt
 
-from agente.politica import TIER, Contexto, Veredicto, decidir, redactar, registrar
+from agente.politica import LECTURAS_SIN_TOPE, TIER, Contexto, Veredicto, decidir, redactar, registrar
 
 MAX_MENSAJES_AL_MODELO = 20  # recorte del historial (ADR-005)
 MAX_PASOS_POR_SOLICITUD = 8  # turnos del modelo por solicitud antes de "bloqueado" (ADR-010)
@@ -45,7 +45,7 @@ IMPACTO = {
     "eliminar_cita": ("ver_cita", "cita_id", "cita_que_se_borra"),
     "reagendar_cita": ("ver_cita", "cita_id", "cita_actual"),
 }
-LECTURAS_CON_TOPE = {h for h, nivel in TIER.items() if nivel == 1 and h != "consultar_disponibilidad"}
+LECTURAS_CON_TOPE = {h for h, nivel in TIER.items() if nivel == 1 and h not in LECTURAS_SIN_TOPE}
 
 PROMPT_SISTEMA = """Eres el asistente administrativo del consultorio de ClientDoc Studio.
 Puedes buscar pacientes, consultar y ampliar su historial, gestionar sus citas en el calendario

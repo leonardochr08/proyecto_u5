@@ -41,7 +41,8 @@ from agente import bloqueo
 from agente.borradores import BorradoresLocales
 from agente.calendario_local import CalendarioLocal
 from agente.google_servicios import Calendario, Correo, herramientas_google
-from agente.grafo import construir_grafo
+from agente.grafo import PROMPT_SISTEMA, construir_grafo
+from agente.habilidades import aviso_para_el_prompt, herramientas_habilidades
 from agente.local import url_local
 from mcp_server.servidor import HERRAMIENTAS_DE_APROBACION, HERRAMIENTAS_DEL_MODELO
 
@@ -97,10 +98,13 @@ class SesionAgente:
         carpeta_datos: Path | str | None = None,
         politica_activa: bool = True,
         prompt: str | None = None,
+        con_habilidades: bool = True,
     ):
         """`con_google=False` deja fuera calendario y borradores (la política negará esas herramientas).
         `servicios_google=(calendario, correo)` permite inyectar servicios falsos en pruebas.
-        `carpeta_datos` cambia dónde se guardan la agenda, los borradores y la bitácora (por defecto, el proyecto)."""
+        `carpeta_datos` cambia dónde se guardan la agenda, los borradores y la bitácora (por defecto, el proyecto).
+        `con_habilidades=False` quita la habilidad, para comparar. Sin calendario o con un `prompt`
+        propio tampoco se carga."""
         self._modelo = modelo
         self._rol = rol
         self._con_google = con_google
@@ -109,6 +113,9 @@ class SesionAgente:
         self._bitacora = self._carpeta_datos / "bitacoras" / "auditoria.jsonl"
         self._conexion = conexion_mcp(con_nota_envenenada, con_nota_creible, self._bitacora)
         self._opciones_grafo = {"politica_activa": politica_activa, **({"prompt": prompt} if prompt else {})}
+        self._con_habilidades = con_habilidades and con_google and prompt is None
+        if self._con_habilidades:
+            self._opciones_grafo["prompt"] = PROMPT_SISTEMA + aviso_para_el_prompt()
         self._tarea_mcp: asyncio.Task | None = None
         self._senal_cierre: asyncio.Event | None = None
         self.grafo = None
@@ -165,6 +172,8 @@ class SesionAgente:
             g_modelo, g_apoyo = herramientas_google(self.calendario, Correo(gmail) if gmail else None)
             del_modelo += g_modelo
             apoyo += g_apoyo
+        if self._con_habilidades:
+            del_modelo += herramientas_habilidades()
 
         async def correos_registrados() -> set[str]:
             # Una lista llega por MCP como un bloque de texto por elemento; se usa la

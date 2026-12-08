@@ -421,3 +421,18 @@ async def test_el_servidor_mcp_tambien_bloquea_la_salida(monkeypatch, tmp_path):
     lineas = [json.loads(x) for x in (tmp_path / "bitacoras" / "auditoria.jsonl").read_text("utf-8").splitlines()]
     assert [(e["accion"], e["proceso"]) for e in lineas] == [("salida_bloqueada", "mcp"), ("prueba_salida", "mcp")]
     assert lineas[-1]["resultado"] == "bloqueado"
+
+
+async def test_la_habilidad_se_anuncia_y_se_carga_sin_pedir_aprobacion():
+    s, _, _ = await _sesion_google(
+        pide(llamada("cargar_habilidad", {"nombre": "agendar-cita"}, "c1")), AIMessage("Listo."))
+    try:
+        r = await s.enviar("agenda a Ana", hilo="h1")
+        sistema = s._modelo.recibidos[0][0].content
+        assert "agendar-cita: Pasos para agendar" in sistema and "consultar_disponibilidad del día" not in sistema
+        assert r["estado"] == "listo"
+        estado = await s.grafo.aget_state({"configurable": {"thread_id": "h1"}})
+        tm = [m for m in estado.values["messages"] if isinstance(m, ToolMessage)][-1]
+        assert "consultar_disponibilidad del día" in tm.content
+    finally:
+        await s.cerrar()

@@ -29,13 +29,24 @@ Medido el 7 dic 2026 con `python probar_bloqueo.py --tarea`, una corrida, con Wi
 
 La última fila solo agenda; la tarea principal con búsqueda e historial no se midió aquí.
 
+## Prueba sin red
+Medida el 7 dic 2026 con el Wi-Fi apagado (`ping 1.1.1.1`: red inaccesible), una corrida.
+
+| Paso | Resultado |
+|---|---|
+| `comprobar_local.py`: buscar paciente y su historial | Respondió citando N-001 a N-003 (72.7 s) |
+| `comprobar_agenda.py`: agendar y guardar borrador, con aprobación | Cita y `.eml` guardados |
+| Líneas `salida_bloqueada` en la bitácora | 0 |
+
+Observado: al agendar, el modelo no llamó a `buscar_paciente` ni a `consultar_disponibilidad`, y el borrador salió con un error de redacción ("le confirmando"). Las 0 líneas solo cubren al agente y al MCP, no a OVMS. Falta hacerlo en una sola toma para el video.
+
 ## Checklist
 - [x] OVMS escucha solo en 127.0.0.1
 - [x] SHA-256 del paquete de OVMS verificado
 - [ ] Sin llaves en el entorno del agente
 - [ ] LangSmith desactivado
 - [x] Bloqueo de salida probado antes y después
-- [ ] Tarea principal sin Wi-Fi
+- [x] Tarea principal sin Wi-Fi (en dos scripts)
 - [x] Bitácora JSON en archivo
 - [ ] Casos con el modelo local, incluidos los adversos
 - [ ] Búsqueda de llaves en contenido e historial

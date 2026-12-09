@@ -32,7 +32,7 @@ Los números 001 a 020 se reutilizan con la decisión vigente; los del 021 en ad
 | [024](ADR-024-int4.md) | Pesos en INT8, comparado con INT4 | Aceptada · implementada |
 | [025](ADR-025-cpu.md) | Inferencia en CPU | Aceptada · implementada |
 | [026](ADR-026-bloqueo-de-salida.md) | Bloqueo de conexiones salientes | Aceptada · pendiente de implementar |
-| [027](ADR-027-skill-agendar-cita.md) | Una habilidad: agendar-cita | Aceptada · pendiente de implementar |
+| [027](ADR-027-skill-agendar-cita.md) | Una habilidad: agendar-cita | Aceptada · implementada |
 | [028](ADR-028-politica-como-configuracion.md) | Política como configuración: fijo y ajustable | Propuesta · por confirmar |
 
 "Pendiente" significa decidido pero todavía sin código o sin evidencia.

@@ -1,8 +1,10 @@
-"""La habilidad solo menciona herramientas que existen (ADR-027)."""
+"""La habilidad solo menciona herramientas que existen y se activa con la solicitud (ADR-027)."""
 import re
 
-from agente.habilidades import disponibles
-from agente.politica import TIER, Contexto, decidir
+import pytest
+
+from agente.habilidades import activadas, disponibles
+from agente.politica import TIER
 
 
 def test_la_habilidad_tiene_nombre_descripcion_y_pasos():
@@ -16,5 +18,19 @@ def test_solo_menciona_herramientas_que_existen():
     assert mencionadas and mencionadas <= set(TIER)
 
 
-def test_cargarla_no_gasta_el_tope_de_lecturas():
-    assert decidir("cargar_habilidad", {"nombre": "agendar-cita"}, Contexto(lecturas_previas=99)).accion == "permitir"
+@pytest.mark.parametrize("texto", [
+    "Agéndale a Ana Torres una cita el martes a las 17:00.",
+    "Quiero una cita para Luis Mendoza",
+    "Programa a Carla Ibarra el jueves a las 12:00.",
+])
+def test_se_activa_al_pedir_una_cita(texto):
+    assert [h["nombre"] for h in activadas(texto)] == ["agendar-cita"]
+
+
+@pytest.mark.parametrize("texto", [
+    "Busca a Ana Torres y dime qué dice su historial sobre dolor de espalda.",
+    "Agrega una nota al historial de Luis.",
+    "",
+])
+def test_no_se_activa_en_otras_solicitudes(texto):
+    assert activadas(texto) == []

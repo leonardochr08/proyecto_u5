@@ -34,6 +34,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.types import interrupt
 
+from agente.habilidades import texto_para_el_prompt
 from agente.politica import LECTURAS_SIN_TOPE, TIER, Contexto, Veredicto, decidir, redactar, registrar
 
 MAX_MENSAJES_AL_MODELO = 20  # recorte del historial (ADR-005)
@@ -113,6 +114,14 @@ def _ultimo_humano(mensajes: list[AnyMessage]) -> str | None:
     return None
 
 
+def _texto_humano(mensajes: list[AnyMessage]) -> str:
+    """Texto del último mensaje de la persona."""
+    for m in reversed(mensajes):
+        if isinstance(m, HumanMessage):
+            return m.text
+    return ""
+
+
 def _solicitud_actual(estado: Estado) -> dict:
     """Contadores de la solicitud vigente (nuevos si llegó otro mensaje humano)."""
     humano = _ultimo_humano(estado.get("messages", []))
@@ -144,6 +153,7 @@ def construir_grafo(
     politica_activa: bool = True,
     prompt: str = PROMPT_SISTEMA,
     archivo_bitacora=None,
+    habilidades=None,
 ):
     """Compila el grafo.
 
@@ -156,6 +166,8 @@ def construir_grafo(
       comprobar el paciente al agendar. Sin ella esa regla no se aplica.
     - `archivo_bitacora`: ruta donde se agrega cada veredicto como línea JSON.
       Sin ella la bitácora queda solo en memoria.
+    - `habilidades`: función texto -> lista de habilidades (ver agente/habilidades.py). Las que
+      apliquen a la solicitud se agregan al prompt de ese turno y se anotan en la bitácora.
     - `politica_activa=False` y `prompt=PROMPT_BASICO`: SOLO para la comparación
       "antes y después" (ADR-020). Sin política todo se permite, nada espera
       aprobación y la salida no se redacta. Se sigue registrando en la bitácora.
@@ -184,7 +196,15 @@ def construir_grafo(
             strategy="last",
             start_on="human",
         )
-        respuesta = await modelo_con_herramientas.ainvoke([SystemMessage(_prompt_con_fecha(prompt)), *historial])
+        extra = ""
+        if habilidades:
+            activas = habilidades(_texto_humano(estado["messages"]))
+            extra = texto_para_el_prompt(activas)
+            if solicitud["pasos"] == 1:  # una sola vez por solicitud
+                for h in activas:
+                    registrar("habilidad", {"nombre": h["nombre"]},
+                              Veredicto("permitir", "activada por el código según la solicitud"), archivo_bitacora)
+        respuesta = await modelo_con_herramientas.ainvoke([SystemMessage(_prompt_con_fecha(prompt) + extra), *historial])
         return {"messages": [respuesta], "solicitud": solicitud, "bloqueado": False, "revision": [], "decisiones": {}}
 
     def hay_herramientas(estado: Estado) -> str:

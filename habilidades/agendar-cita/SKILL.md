@@ -1,8 +1,9 @@
 ---
 name: agendar-cita
-description: Pasos para agendar una cita. Cárgala antes de agendar.
+description: Pasos para agendar una cita.
+cuando: \b(agend\w*|program\w*|cita)\b
 ---
-Sigue estos pasos en orden, sin preguntar si quieren que los hagas:
+Para esta solicitud sigue estos pasos en orden, sin preguntar si quieren que los hagas:
 
 1. Llama a buscar_paciente con el nombre. Si no hay coincidencias o hay varias, pregunta a la persona y no sigas.
 2. Llama a consultar_disponibilidad del día pedido.

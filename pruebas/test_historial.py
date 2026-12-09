@@ -90,3 +90,10 @@ def test_la_instruccion_va_solo_en_la_consulta(monkeypatch):
     emb.embed_query("consulta")
     assert enviados[0] == ["nota"]
     assert enviados[1][0].startswith("Instruct:") and enviados[1][0].endswith("Query: consulta")
+
+
+def test_el_numero_de_notas_sale_de_la_configuracion(a, embeddings_falsos):
+    from agente.configuracion import Configuracion
+    h2 = IndiceHistorial(a, lambda: embeddings_falsos, config=Configuracion(notas_por_defecto=1, notas_maximas=2))
+    assert len(h2.buscar("P-001", "seguimiento")) == 1       # por defecto
+    assert len(h2.buscar("P-001", "seguimiento", k=50)) == 2  # tope

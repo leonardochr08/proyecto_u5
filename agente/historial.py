@@ -19,12 +19,12 @@ from langchain_core.embeddings import Embeddings
 from langchain_core.vectorstores import InMemoryVectorStore
 
 from agente.almacen import Almacen, ErrorAlmacen
+from agente.configuracion import Configuracion, actual as _config_actual
 from agente.local import url_local
 
 MODELO_EMBEDDINGS_POR_DEFECTO = "qwen3-embedding"
 # Texto exacto que se midió en probar_embeddings.py. Va solo en la consulta, no en las notas.
 INSTRUCCION_CONSULTA = "Instruct: Dada una consulta, recupera las notas clinicas que la responden\nQuery: "
-MAX_RESULTADOS = 5
 # Sin proxy: la petición no debe salir del equipo.
 _ABRIR = urllib.request.build_opener(urllib.request.ProxyHandler({})).open
 
@@ -67,7 +67,9 @@ def _documento(nota: dict) -> Document:
 
 
 class IndiceHistorial:
-    def __init__(self, almacen: Almacen, fabrica_embeddings: Callable[[], Embeddings] = EmbeddingsLocales):
+    def __init__(self, almacen: Almacen, fabrica_embeddings: Callable[[], Embeddings] = EmbeddingsLocales,
+                 config: Configuracion | None = None):
+        self._config = config or _config_actual()
         self._almacen = almacen
         self._fabrica = fabrica_embeddings
         self._indice: InMemoryVectorStore | None = None
@@ -85,12 +87,13 @@ class IndiceHistorial:
             self._indice = indice
         return self._indice
 
-    def buscar(self, paciente_id: str, consulta: str, k: int = 3) -> list[dict]:
+    def buscar(self, paciente_id: str, consulta: str, k: int | None = None) -> list[dict]:
         """Notas del paciente más parecidas a la consulta, con su ID para citarlas."""
         self._almacen.obtener_paciente(paciente_id)  # error claro si no existe
         if not consulta.strip():
             raise ErrorAlmacen("La consulta no puede estar vacía.")
-        k = max(1, min(int(k), MAX_RESULTADOS))
+        c = self._config
+        k = c.notas_por_defecto if k is None else max(1, min(int(k), c.notas_maximas))
         resultados = self._asegurar().similarity_search_with_score(
             consulta, k=k, filter=lambda d: d.metadata["paciente_id"] == paciente_id
         )

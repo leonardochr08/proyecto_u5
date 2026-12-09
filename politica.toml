@@ -1,0 +1,18 @@
+# Parámetros AJUSTABLES del consultorio (ADR-028).
+# Aquí NO hay controles de seguridad: la aprobación humana, el bloqueo de salida,
+# los destinatarios registrados, el tope de borrados y de lecturas están fijos en el código.
+# Si un valor es absurdo, el agente se niega a arrancar y dice cuál.
+
+# Horario de citas (horas enteras, 0-23; cierre mayor que apertura)
+hora_apertura = 9
+hora_cierre = 19
+dias_habiles = [0, 1, 2, 3, 4]   # 0 = lunes ... 6 = domingo
+
+# Citas
+duracion_hueco_minutos = 60      # tamaño de cada hueco que se ofrece
+duracion_minima = 15
+duracion_maxima = 180
+
+# Historial: cuántas notas devuelve la búsqueda
+notas_por_defecto = 3
+notas_maximas = 5

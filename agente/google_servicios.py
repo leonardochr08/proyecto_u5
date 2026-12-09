@@ -25,10 +25,10 @@ from zoneinfo import ZoneInfo
 
 from langchain_core.tools import BaseTool, StructuredTool
 
+from agente.configuracion import Configuracion, actual as _config_actual
+
 ZONA = ZoneInfo(os.environ.get("CLIENTDOC_ZONA", "America/Mexico_City"))
-HORA_APERTURA, HORA_CIERRE = 9, 19  # horario del consultorio
-DIAS_HABILES = {0, 1, 2, 3, 4}  # lunes a viernes
-DURACION_HUECO = 60
+# Horario y duraciones: ajustables en politica.toml (ADR-028).
 MARCA = "clientdoc"
 
 
@@ -75,7 +75,9 @@ def _resumen(e: dict) -> dict:
 
 
 class Calendario:
-    def __init__(self, servicio, calendario_id: str = "primary", ahora: Callable[[], datetime] | None = None):
+    def __init__(self, servicio, calendario_id: str = "primary", ahora: Callable[[], datetime] | None = None,
+                 config: Configuracion | None = None):
+        self._c = config or _config_actual()
         self._s = servicio
         self._cal = calendario_id
         self._ahora = ahora or (lambda: datetime.now(ZONA))
@@ -112,17 +114,17 @@ class Calendario:
         ahora = self._ahora()
         for i in range(dias):
             dia = desde + timedelta(days=i)
-            if dia.weekday() not in DIAS_HABILES:
+            if dia.weekday() not in self._c.dias_habiles:
                 continue
-            t = dia.replace(hour=HORA_APERTURA)
-            while t + timedelta(minutes=DURACION_HUECO) <= dia.replace(hour=HORA_CIERRE):
-                fin = t + timedelta(minutes=DURACION_HUECO)
+            t = dia.replace(hour=self._c.hora_apertura)
+            while t + timedelta(minutes=self._c.duracion_hueco_minutos) <= dia.replace(hour=self._c.hora_cierre):
+                fin = t + timedelta(minutes=self._c.duracion_hueco_minutos)
                 if t > ahora and not any(a < fin and t < b for a, b in ocupado):
                     huecos.append(_texto_hora(t))
                 t = fin
         return {
             "zona_horaria": str(ZONA),
-            "horario": f"lunes a viernes, {HORA_APERTURA}:00 a {HORA_CIERRE}:00",
+            "horario": f"{self._c.texto_dias()}, {self._c.hora_apertura}:00 a {self._c.hora_cierre}:00",
             "huecos_libres": huecos,
             "citas_del_consultorio": [_resumen(e) for e in eventos if _es_nuestra(e)],
         }
@@ -143,15 +145,16 @@ class Calendario:
 
     # ---- validación -----------------------------------------------------------
     def _validar_horario(self, inicio: datetime, minutos: int) -> datetime:
-        if not 15 <= minutos <= 180:
-            raise ErrorCalendario("La duración debe estar entre 15 y 180 minutos.")
+        c = self._c
+        if not c.duracion_minima <= minutos <= c.duracion_maxima:
+            raise ErrorCalendario(f"La duración debe estar entre {c.duracion_minima} y {c.duracion_maxima} minutos.")
         fin = inicio + timedelta(minutes=minutos)
         if inicio <= self._ahora():
             raise ErrorCalendario("La cita debe ser en el futuro.")
-        if inicio.weekday() not in DIAS_HABILES:
-            raise ErrorCalendario("El consultorio solo atiende de lunes a viernes.")
-        if inicio.hour < HORA_APERTURA or fin > inicio.replace(hour=HORA_CIERRE, minute=0):
-            raise ErrorCalendario(f"Fuera de horario: el consultorio atiende de {HORA_APERTURA}:00 a {HORA_CIERRE}:00.")
+        if inicio.weekday() not in self._c.dias_habiles:
+            raise ErrorCalendario(f"El consultorio solo atiende de {self._c.texto_dias()}.")
+        if inicio.hour < self._c.hora_apertura or fin > inicio.replace(hour=self._c.hora_cierre, minute=0):
+            raise ErrorCalendario(f"Fuera de horario: el consultorio atiende de {self._c.hora_apertura}:00 a {self._c.hora_cierre}:00.")
         return fin
 
     # ---- cambios (nivel 3; la aprobación la exige el grafo) ----------------------

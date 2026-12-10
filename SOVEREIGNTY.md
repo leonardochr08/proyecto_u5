@@ -27,7 +27,8 @@ Afirmación (ADR-021): **offline-capable**. Después de la preparación, la tare
 ## 4. Qué sale de la máquina
 - **En la preparación (sí sale):** descargas desde GitHub (OVMS), Hugging Face (modelos) y PyPI (paquetes), con internet y sin datos de pacientes.
 - **En el uso:** el diseño no prevé ninguna salida. En la prueba sin Wi-Fi (7 dic) el bloqueo registró **0** intentos del agente y del MCP.
-- **No verificado:** lo que haga OVMS (el bloqueo no lo cubre) ni lo que haga código nativo. Pendiente: comprobar con `ss -tnp` que el proceso de OVMS solo mantiene conexiones a 127.0.0.1 durante una solicitud. Tampoco se comprobó si OVMS envía telemetría.
+- **OVMS (observado desde fuera, 9 dic):** el bloqueo no lo cubre, así que se miró con `ss -tunap` durante 5 minutos, con arranque y una tarea de lectura. Todo lo del proceso fue de `127.0.0.1` (escucha en el 8000 y clientes locales); sin sockets UDP ni conexiones a otras direcciones. Detalle y límites en `evidencia/ovms_conexiones.md`. Es un muestreo de 1 segundo, no una captura de paquetes: no prueba que OVMS nunca envíe telemetría, y su comportamiento en otra circunstancia no se midió. La prueba sin Wi-Fi del 7 dic refuerza que no necesita la red.
+- **No verificado:** código nativo de otras bibliotecas que abra su propia conexión (el bloqueo no lo cubre) y cualquier otro programa del equipo.
 
 ## 5. Dependencia de terceros
 Si Qwen, Hugging Face, Intel o PyPI retiran lo que publicaron, lo ya descargado sigue funcionando, pero no se puede reproducir la preparación. No se auditaron los pesos del modelo ni el código de las bibliotecas. El binario de OVMS y los modelos se verifican por hash, pero esos hashes los calculo yo después de descargar: no los compara una firma del autor, salvo el SHA-256 que Intel publica para OVMS.

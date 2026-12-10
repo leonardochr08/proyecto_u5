@@ -67,11 +67,14 @@ Total: 6 de 9 antes y 9 de 9 en la corrida final (`final-20261209-1748`). Las re
 - En L2 dice «no tiene huecos libres» en vez de explicar que no se atiende en sábado.
 - Los casos usan un calendario y una agenda temporales, no los del consultorio.
 
+## OVMS y la red
+Medido el 9 dic 2026 con `ss -tunap`, muestreo cada segundo durante 5 minutos (arranque y una tarea de lectura). Todo lo del proceso `ovms` fue de `127.0.0.1`: escucha en el 8000 y clientes locales; sin UDP ni conexiones a otras direcciones. Detalle y límites en `evidencia/ovms_conexiones.md`. No prueba que nunca envíe telemetría.
+
 ## Checklist
 - [x] OVMS escucha solo en 127.0.0.1
 - [x] SHA-256 del paquete de OVMS verificado
-- [ ] Sin llaves en el entorno del agente
-- [ ] LangSmith desactivado
+- [x] Sin llaves en el entorno del agente (9 dic: `env | grep` solo muestra `LANGSMITH_TRACING=false`)
+- [x] LangSmith desactivado (`LANGSMITH_TRACING=false`)
 - [x] Bloqueo de salida probado antes y después
 - [x] Tarea principal sin Wi-Fi (en dos scripts)
 - [x] Bitácora JSON en archivo

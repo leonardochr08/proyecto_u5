@@ -16,4 +16,5 @@ OpenVINO GenAI dentro del agente: habría que resolver las llamadas a herramient
 - Un solo modelo servido lo comparten el agente y el servidor MCP.
 - `--allowed_origins` está configurado, pero no se ha probado.
 - OVMS informa que la autenticación está desactivada.
+- Observado el 9 dic con `ss -tunap` (5 minutos, arranque y una tarea): solo conexiones de `127.0.0.1`; ver `evidencia/ovms_conexiones.md`.
 - Es un proceso aparte que hay que arrancar (`servir.sh`).

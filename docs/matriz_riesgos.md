@@ -76,7 +76,7 @@ Total: 6 de 9 antes y 9 de 9 en la corrida final (`final-20261209-1748`). Las re
 - [x] Tarea principal sin Wi-Fi (en dos scripts)
 - [x] Bitácora JSON en archivo
 - [x] Casos con el modelo local, incluidos los adversos (9 de 9 en la corrida final)
-- [ ] Búsqueda de llaves en contenido e historial
-- [ ] Sin modelos, `.env` ni bitácoras en el repositorio
-- [ ] SBOM generado
-- [ ] Paquete instalado en carpeta limpia y verificado con hash
+- [x] Búsqueda de llaves en contenido e historial (9 dic; patrones, ver ADR-012)
+- [x] Sin modelos, `.env` ni bitácoras en el repositorio (paquete de `git archive`: 0 archivos)
+- [x] SBOM generado (`SBOM.cdx.json`, 99 componentes, desde un entorno limpio)
+- [x] Paquete instalado en carpeta limpia y verificado con hash (`empaquetar.sh`; 175 pruebas pasan). Falta el hash del paquete final

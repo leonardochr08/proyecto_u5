@@ -1,6 +1,6 @@
 # ADR-012 — Qué no entra en el repositorio
 
-- **Estado:** Aceptada · pendiente de implementar
+- **Estado:** Aceptada · implementada
 - **Fecha:** 2026-12-03
 
 ## Contexto
@@ -13,7 +13,7 @@ No se versionan modelos, `.env`, `.envrc`, llaves, bases SQLite, borradores ni b
 Subir los modelos convertidos: pesan GB; se documenta cómo descargarlos y convertirlos.
 
 ## Consecuencias y límites
-- `env_example` todavía no existe (solo `.envrc.example`).
-- `.gitignore` tampoco excluye `.env` ni modelos.
-- Antes de publicar: buscar llaves en el contenido y en el historial.
-- `.gitignore` aún no cubre bitácoras ni borradores.
+- `env_example` existe y no tiene valores secretos; `.gitignore` excluye `.env`, `.envrc`, modelos, bitácoras, borradores, bases SQLite y `dist/`.
+- Revisado el 9 dic 2026: búsqueda de llaves en el contenido (solo coincidencias inocuas, p. ej. `max_tokens` y el valor de relleno `sin-llave`) y en el historial de Git (sin cadenas con forma de llave; los únicos archivos agregados con nombre sensible son `env_example`, `.envrc.example`, ADR antiguos y dos notas sintéticas de prueba).
+- El paquete armado con `git archive` no trae modelos, `.env` ni bitácoras (`empaquetar.sh` lo cuenta).
+- Es una revisión puntual con patrones: no sustituye una herramienta de detección de secretos.

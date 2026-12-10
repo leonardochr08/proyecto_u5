@@ -1,6 +1,6 @@
 # ADR-021 — La afirmación es "offline-capable"
 
-- **Estado:** Aceptada · pendiente de implementar (falta la prueba sin red)
+- **Estado:** Aceptada · prueba sin red hecha el 7 dic 2026; falta repetirla en una sola toma para el video
 - **Fecha:** 2026-12-03
 
 ## Contexto

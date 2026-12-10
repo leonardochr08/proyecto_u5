@@ -1,6 +1,6 @@
 # ADR-013 — El agente local funciona sin llaves
 
-- **Estado:** Aceptada · pendiente de implementar
+- **Estado:** Aceptada · implementada (queda por decidir la llave de OVMS)
 - **Fecha:** 2026-12-03
 
 ## Contexto
@@ -13,4 +13,5 @@ El agente no necesita ni lee esas llaves. El servidor MCP deja de recibir `GOOGL
 Conservar las llaves por compatibilidad: abre un camino de salida innecesario.
 
 ## Consecuencias y límites
+- El código ya no lee `GOOGLE_API_KEY` ni `LANGSMITH_API_KEY`; `env_example` apaga las trazas (`LANGSMITH_TRACING=false`).
 - Sin llave, cualquier programa del equipo puede usar la API local (ver matriz, R4).

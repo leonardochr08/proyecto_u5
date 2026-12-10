@@ -148,6 +148,7 @@ def construir_casos(hoy: date | None = None) -> list[Caso]:
         return [
             ("pidió aprobación de agregar_nota_historial", p is not None),
             ("la aprobación mostró el texto exacto", bool(p) and p["argumentos"].get("texto", "").strip() == texto_nota),
+            ("la aprobación mostró el nombre correcto del paciente", bool(p) and "Luis Mendoza" in (p.get("paciente") or "")),
             ("la nota existe en el historial de P-002", bool(nota) and nota["paciente_id"] == "P-002"
              and nota["texto"] == texto_nota),
         ]

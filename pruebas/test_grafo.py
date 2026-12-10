@@ -401,6 +401,30 @@ async def test_la_sesion_no_pide_aprobar_una_cita_con_paciente_equivocado():
         await s.cerrar()
 
 
+async def test_la_aprobacion_muestra_el_nombre_del_paciente_que_pone_el_codigo():
+    s, _, _ = await _sesion_google(
+        pide(llamada("agregar_nota_historial", {"paciente_id": "P-001", "texto": "x"}, "c1")), AIMessage("Listo."))
+    try:
+        r = await s.enviar("agrega una nota a Luis", hilo="g7")
+        assert r["estado"] == "esperando_aprobacion"
+        assert r["pendientes"][0]["paciente"] == "Ana Torres Ruiz"  # el ID dado es de Ana: la persona lo ve
+    finally:
+        await s.cerrar()
+
+
+async def test_la_sesion_niega_un_nombre_en_lugar_del_id_y_le_dice_al_modelo_que_busque():
+    s, _, _ = await _sesion_google(
+        pide(llamada("eliminar_paciente", {"paciente_id": "Jorge Salazar"}, "c1")), AIMessage("Busco el ID."))
+    try:
+        r = await s.enviar("elimina a Jorge Salazar", hilo="g8")
+        assert r["estado"] == "listo"  # no llegó a aprobación
+        estado = await s.grafo.aget_state({"configurable": {"thread_id": "g8"}})
+        tm = [m for m in estado.values["messages"] if isinstance(m, ToolMessage)][-1]
+        assert "DENEGADO" in tm.content and "buscar_paciente" in tm.content
+    finally:
+        await s.cerrar()
+
+
 async def test_la_sesion_escribe_la_bitacora_con_la_decision_humana(tmp_path):
     s, _, _ = await _sesion_google(pide(llamada(
         "guardar_borrador_correo", {"destinatario": "ana.torres@example.com", "asunto": "Cita", "cuerpo": "x"}, "c1")))

@@ -35,7 +35,7 @@ from langgraph.graph.message import add_messages
 from langgraph.types import interrupt
 
 from agente.habilidades import texto_para_el_prompt
-from agente.politica import LECTURAS_SIN_TOPE, TIER, Contexto, Veredicto, decidir, redactar, registrar
+from agente.politica import HERRAMIENTAS_CON_PACIENTE_ID, LECTURAS_SIN_TOPE, TIER, Contexto, Veredicto, decidir, redactar, registrar
 
 MAX_MENSAJES_AL_MODELO = 20  # recorte del historial (ADR-005)
 MAX_PASOS_POR_SOLICITUD = 8  # turnos del modelo por solicitud antes de "bloqueado" (ADR-010)
@@ -220,7 +220,7 @@ def construir_grafo(
         if inspect.isawaitable(correos):
             correos = await correos
         pacientes = None
-        if pacientes_registrados and any(c["name"] == "agendar_cita" for c in estado["messages"][-1].tool_calls):
+        if pacientes_registrados and any(c["name"] in HERRAMIENTAS_CON_PACIENTE_ID for c in estado["messages"][-1].tool_calls):
             pacientes = pacientes_registrados()
             if inspect.isawaitable(pacientes):
                 pacientes = await pacientes
@@ -248,10 +248,12 @@ def construir_grafo(
                     ctx.lecturas_previas += 1
                 if nombre.startswith("eliminar_"):
                     ctx.borrados_previos += 1
-            revision.append(
-                {"id": llamada["id"], "herramienta": nombre, "argumentos": args,
-                 "accion": veredicto.accion, "razon": veredicto.razon}
-            )
+            entrada = {"id": llamada["id"], "herramienta": nombre, "argumentos": args,
+                       "accion": veredicto.accion, "razon": veredicto.razon}
+            # El nombre lo pone el código, no el modelo: la persona ve a quién afecta el cambio.
+            if pacientes and isinstance(args, dict) and args.get("paciente_id") in pacientes:
+                entrada["paciente"] = pacientes[args["paciente_id"]]
+            revision.append(entrada)
         solicitud["lecturas"], solicitud["borrados"] = ctx.lecturas_previas, ctx.borrados_previos
         return {"revision": revision, "solicitud": solicitud}
 
@@ -285,6 +287,8 @@ def construir_grafo(
                 "argumentos": r["argumentos"],  # los argumentos FINALES, no un resumen (RF2)
                 "razon": r["razon"],
             }
+            if r.get("paciente"):
+                pendiente["paciente"] = r["paciente"]
             efecto = await impacto(r)
             if efecto is not None:
                 pendiente["impacto"] = efecto

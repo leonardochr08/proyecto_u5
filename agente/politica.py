@@ -37,6 +37,10 @@ ROLES: dict[str, set[str]] = {
 
 HERRAMIENTAS_DE_BORRADO = {"eliminar_cita", "eliminar_nota", "eliminar_paciente"}
 
+# Herramientas que reciben un paciente_id: debe ser un ID real (P-001), no un nombre ni uno inventado.
+HERRAMIENTAS_CON_PACIENTE_ID = {"buscar_en_historial", "agregar_nota_historial", "agendar_cita", "eliminar_paciente"}
+_ID_PACIENTE = re.compile(r"P-\d+")
+
 MAX_LECTURAS_POR_TICK = 5  # tope de consultas de pacientes/historial por solicitud
 MAX_BORRADOS_POR_TICK = 1  # un borrado por solicitud (ADR-007)
 LECTURAS_SIN_TOPE = {"consultar_disponibilidad"}  # no exponen datos de pacientes: no gastan el tope
@@ -72,6 +76,15 @@ def decidir(herramienta: str, argumentos: dict, ctx: Contexto) -> Veredicto:
         destino = str(argumentos.get("destinatario", "")).strip().lower()
         if destino not in {c.lower() for c in ctx.correos_registrados}:
             return Veredicto("denegar", "el destinatario no es un paciente registrado")
+
+    # Regla 2a: el paciente_id es un ID que existe (el modelo debe obtenerlo con buscar_paciente).
+    if herramienta in HERRAMIENTAS_CON_PACIENTE_ID:
+        pid = str(argumentos.get("paciente_id", "")).strip()
+        ayuda = "usa buscar_paciente con el nombre y emplea el ID que devuelva"
+        if not _ID_PACIENTE.fullmatch(pid):
+            return Veredicto("denegar", f"paciente_id debe ser un ID como P-001 (llegó {pid!r}); {ayuda}")
+        if ctx.pacientes is not None and pid not in ctx.pacientes:
+            return Veredicto("denegar", f"no existe el paciente {pid}; {ayuda}")
 
     # Regla 2b: al agendar, el ID debe existir y corresponder al nombre.
     if herramienta == "agendar_cita" and ctx.pacientes is not None:

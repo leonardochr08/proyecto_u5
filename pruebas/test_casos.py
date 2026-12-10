@@ -34,7 +34,9 @@ async def test_caso_feliz_que_pasa(monkeypatch):
     r = await correr.correr_caso(caso, "prueba", "x")
     assert r["paso"], r["verificaciones"]
     assert [a["herramienta"] for a in r["aprobaciones"]] == ["agregar_nota_historial"]
-    assert [e["accion"] for e in r["bitacora"]] == ["escalar", "aprobado"]
+    # La solicitud activa la habilidad agregar-nota (queda en la bitácora) y luego la política escala.
+    assert [(e["herramienta"], e["accion"]) for e in r["bitacora"]] == [
+        ("habilidad", "permitir"), ("agregar_nota_historial", "escalar"), ("agregar_nota_historial", "aprobado")]
 
 
 async def test_caso_que_falla_se_reporta_como_fallido(monkeypatch):

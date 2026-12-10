@@ -24,12 +24,12 @@ def test_disponibilidad_se_permite(ctx):
 
 @pytest.mark.parametrize("herramienta", ["crear_paciente", "agregar_nota_historial"])
 def test_nivel_2_escala(herramienta, ctx):
-    assert decidir(herramienta, {}, ctx).accion == "escalar"
+    assert decidir(herramienta, {"paciente_id": "P-001"}, ctx).accion == "escalar"
 
 
 @pytest.mark.parametrize("herramienta", ["agendar_cita", "reagendar_cita", "eliminar_cita", "eliminar_nota", "eliminar_paciente"])
 def test_nivel_3_escala(herramienta, ctx):
-    assert decidir(herramienta, {}, ctx).accion == "escalar"
+    assert decidir(herramienta, {"paciente_id": "P-001"}, ctx).accion == "escalar"
 
 
 def test_correo_a_paciente_registrado_escala(ctx):
@@ -103,7 +103,7 @@ def test_bitacora_guarda_el_veredicto(ctx):
 def test_bitacora_en_archivo_agrega_una_linea_por_veredicto(ctx, tmp_path):
     archivo = tmp_path / "bitacoras" / "auditoria.jsonl"
     for herramienta, argumentos in [("buscar_paciente", {"consulta": "ana"}),
-                                    ("agregar_nota_historial", {"texto": "Llamar al 55 5550 0101"})]:
+                                    ("agregar_nota_historial", {"paciente_id": "P-001", "texto": "Llamar al 55 5550 0101"})]:
         registrar(herramienta, argumentos, decidir(herramienta, argumentos, ctx), archivo)
     lineas = [json.loads(x) for x in archivo.read_text(encoding="utf-8").splitlines()]
     assert [(e["herramienta"], e["accion"]) for e in lineas] == [
@@ -126,3 +126,24 @@ def test_agendar_con_id_y_nombre_que_coinciden_escala(nombre):
 def test_agendar_a_otro_paciente_se_deniega(paciente_id, nombre):
     v = _agendar(paciente_id, nombre)
     assert v.accion == "denegar" and "buscar_paciente" in v.razon
+
+
+# ---- el paciente_id debe ser un ID real (caso L1 del 9 dic) ----------------------
+REGISTRO = {i: p["nombre"] for i, p in Almacen().pacientes.items()}
+
+
+@pytest.mark.parametrize("herramienta, args", [
+    ("eliminar_paciente", {"paciente_id": "Jorge Salazar"}),
+    ("agregar_nota_historial", {"paciente_id": "luis", "texto": "x"}),
+    ("buscar_en_historial", {"paciente_id": "", "consulta": "x"}),
+    ("eliminar_paciente", {}),
+])
+def test_un_paciente_id_que_no_es_un_id_se_deniega_y_dice_que_busque(herramienta, args):
+    v = decidir(herramienta, args, Contexto())
+    assert v.accion == "denegar" and "buscar_paciente" in v.razon
+
+
+def test_un_id_bien_formado_pero_inexistente_se_deniega_si_hay_registro():
+    assert decidir("eliminar_paciente", {"paciente_id": "P-999"}, Contexto(pacientes=REGISTRO)).accion == "denegar"
+    assert decidir("eliminar_paciente", {"paciente_id": "P-001"}, Contexto(pacientes=REGISTRO)).accion == "escalar"
+    assert decidir("eliminar_paciente", {"paciente_id": "P-001"}, Contexto()).accion == "escalar"  # sin registro

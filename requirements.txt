@@ -1,5 +1,5 @@
-# Versiones fijadas el 2026-12-01 en ~/environments/.proyecto4Env (Python 3.11),
-# con pip check limpio y 28 pruebas pasando (ADR-015).
+# Versiones fijadas el 2026-12-01 en un entorno de Python 3.11 (ADR-015). Son las del
+# 4.4; la Unidad 5 las usa sin cambios (entorno ~/environments/.proyectoU5Env, 175 pruebas).
 # Los rangos de origen y por qué se eligieron están en ADR-014.
 
 # Flujo y modelo (no se usa el paquete `langchain`, ADR-014)

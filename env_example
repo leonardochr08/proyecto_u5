@@ -1,0 +1,23 @@
+# Variables del agente local. Copia este archivo a .envrc (direnv) o expórtalas a mano.
+# No hace falta ninguna llave ni token: el agente no usa servicios externos.
+# El .envrc real NO se versiona (.gitignore).
+
+# Entorno virtual del agente (Python 3.11). Cambia la ruta si creaste el tuyo en otro lugar.
+source "$HOME/environments/.proyectoU5Env/bin/activate"
+
+# --- Modelos locales (OVMS). Son los valores por defecto: solo cámbialos si hace falta. ---
+# El agente rechaza cualquier URL que no apunte a 127.0.0.1.
+export OVMS_URL="http://127.0.0.1:8000/v3"
+export MODELO_LOCAL="qwen3-4b-int8"
+export MODELO_EMBEDDINGS="qwen3-embedding"
+
+# --- Sin trazas hacia fuera del equipo ---
+export LANGSMITH_TRACING=false
+
+# --- Opcionales ---
+# Zona horaria de las citas (por defecto America/Mexico_City)
+# export CLIENTDOC_ZONA="America/Mexico_City"
+# Otro archivo de parámetros ajustables (por defecto politica.toml en la raíz del repo)
+# export CLIENTDOC_POLITICA="/ruta/a/politica.toml"
+# Apaga el bloqueo de salida SOLO para comparar antes y después. Déjalo sin definir en uso normal.
+# export BLOQUEO_SALIDA=0

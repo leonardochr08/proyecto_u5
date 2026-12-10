@@ -28,3 +28,4 @@ bitacoras/
 borradores/
 datos_locales/
 *.eml
+dist/

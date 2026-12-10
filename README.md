@@ -4,7 +4,7 @@ Agente que ayuda en un consultorio: busca pacientes, responde preguntas sobre su
 
 **Afirmación (ADR-021): *offline-capable*.** Después de la preparación (que sí usa internet para descargar), la tarea principal se completa sin red. No afirmo que nada pueda salir del equipo: el bloqueo de salida cubre al agente y al servidor MCP, no a OVMS ni a otros programas (ver [Límites](#límites)).
 
-Diseño: [`docs/PRD.md`](docs/PRD.md) · decisiones: [`docs/adr/`](docs/adr/README.md) · riesgos y mediciones: [`docs/matriz_riesgos.md`](docs/matriz_riesgos.md) · hardware: [`HARDWARE_PLAN.md`](HARDWARE_PLAN.md) · lista de componentes: `SBOM.cdx.json`.
+Diseño: [`docs/PRD.md`](docs/PRD.md) · decisiones: [`docs/adr/`](docs/adr/README.md) · riesgos y mediciones: [`docs/matriz_riesgos.md`](docs/matriz_riesgos.md) · hardware: [`HARDWARE_PLAN.md`](HARDWARE_PLAN.md) · soberanía y decisión de liberación: [`SOVEREIGNTY.md`](SOVEREIGNTY.md) · lista de componentes: `SBOM.cdx.json`.
 
 ## Qué corre dónde
 ```
@@ -98,6 +98,9 @@ evidencia/       resultados de los casos
 docs/            PRD, ADRs y matriz de riesgos
 politica.toml · env_example · requirements.txt · descargar.sh · servir.sh · generar_sbom.py
 ```
+
+## Paquete verificable
+`bash empaquetar.sh` (con todo en commit) arma `dist/<nombre>.zip` con lo versionado, calcula su SHA-256, lo descomprime en una carpeta limpia, instala solo `requirements.txt` y corre las pruebas. El hash del paquete final se publica fuera del repositorio (reporte y descripción del video), porque está en el propio paquete.
 
 ## SBOM
 `SBOM.cdx.json` (CycloneDX 1.5) lista los paquetes de Python, OVMS con el SHA-256 de su paquete y los dos modelos con el SHA-256 de sus pesos. Se regenera con `python generar_sbom.py` desde el entorno del agente. La revisión exacta de los modelos en Hugging Face no está fijada.
